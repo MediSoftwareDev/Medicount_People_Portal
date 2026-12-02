@@ -1,0 +1,154 @@
+TAP version 13
+# Subtest: editorial stylesheet loaded after motion stylesheet
+ok 1 - editorial stylesheet loaded after motion stylesheet
+  ---
+  duration_ms: 1.59143
+  type: 'test'
+  ...
+# Subtest: red editorial design and common layout selectors
+ok 2 - red editorial design and common layout selectors
+  ---
+  duration_ms: 0.988245
+  type: 'test'
+  ...
+# Subtest: responsive rules and reduced motion remain present
+ok 3 - responsive rules and reduced motion remain present
+  ---
+  duration_ms: 0.600197
+  type: 'test'
+  ...
+# Subtest: new local graphic has motion and reduced-motion fallback
+ok 4 - new local graphic has motion and reduced-motion fallback
+  ---
+  duration_ms: 0.588092
+  type: 'test'
+  ...
+# Subtest: classifies each supported attendance state
+ok 5 - classifies each supported attendance state
+  ---
+  duration_ms: 3.145786
+  type: 'test'
+  ...
+# Subtest: counts all states independently of filter
+ok 6 - counts all states independently of filter
+  ---
+  duration_ms: 0.522524
+  type: 'test'
+  ...
+# Subtest: search trims and ignores case; supports name, employee ID and designation
+ok 7 - search trims and ignores case; supports name, employee ID and designation
+  ---
+  duration_ms: 0.996695
+  type: 'test'
+  ...
+# Subtest: combines status and text filters
+ok 8 - combines status and text filters
+  ---
+  duration_ms: 0.311618
+  type: 'test'
+  ...
+# Subtest: empty result and empty workforce
+ok 9 - empty result and empty workforce
+  ---
+  duration_ms: 0.544779
+  type: 'test'
+  ...
+# Subtest: unknown statuses are not mislabeled; missing values are safe
+ok 10 - unknown statuses are not mislabeled; missing values are safe
+  ---
+  duration_ms: 0.476149
+  type: 'test'
+  ...
+# Subtest: query does not mutate source
+ok 11 - query does not mutate source
+  ---
+  duration_ms: 2.801162
+  type: 'test'
+  ...
+# Subtest: generative filter invariants: 500 deterministic employee datasets
+ok 12 - generative filter invariants: 500 deterministic employee datasets
+  ---
+  duration_ms: 28.637064
+  type: 'test'
+  ...
+# Subtest: motion styles loaded last
+ok 13 - motion styles loaded last
+  ---
+  duration_ms: 1.034311
+  type: 'test'
+  ...
+# Subtest: local decorative graphics used in login and dashboard
+ok 14 - local decorative graphics used in login and dashboard
+  ---
+  duration_ms: 4.699925
+  type: 'test'
+  ...
+# Subtest: motion is route-scoped and reduced-motion safe (source)
+ok 15 - motion is route-scoped and reduced-motion safe (source)
+  ---
+  duration_ms: 3.523216
+  type: 'test'
+  ...
+# Subtest: responsive red theme and monitoring presentation (source)
+ok 16 - responsive red theme and monitoring presentation (source)
+  ---
+  duration_ms: 0.20052
+  type: 'test'
+  ...
+# Subtest: Panio title, wordmark and tagline are live HTML
+ok 17 - Panio title, wordmark and tagline are live HTML
+  ---
+  duration_ms: 0.954438
+  type: 'test'
+  ...
+# Subtest: local photographic asset used on login and dashboard
+ok 18 - local photographic asset used on login and dashboard
+  ---
+  duration_ms: 2.94401
+  type: 'test'
+  ...
+# Subtest: red styling, finite motion and reduced motion
+ok 19 - red styling, finite motion and reduced motion
+  ---
+  duration_ms: 0.333962
+  type: 'test'
+  ...
+# Subtest: legal employer letterhead is preserved separately from product branding
+ok 20 - legal employer letterhead is preserved separately from product branding
+  ---
+  duration_ms: 3.88987
+  type: 'test'
+  ...
+# Subtest: password-only API route contract (source)
+ok 21 - password-only API route contract (source)
+  ---
+  duration_ms: 1.009251
+  type: 'test'
+  ...
+# Subtest: legacy incomplete sessions cannot be promoted (source)
+ok 22 - legacy incomplete sessions cannot be promoted (source)
+  ---
+  duration_ms: 0.407757
+  type: 'test'
+  ...
+# Subtest: no authenticator interaction remains in active frontend or user action API (source)
+ok 23 - no authenticator interaction remains in active frontend or user action API (source)
+  ---
+  duration_ms: 0.672453
+  type: 'test'
+  ...
+# Subtest: shared red theme and layout contract (source)
+ok 24 - shared red theme and layout contract (source)
+  ---
+  duration_ms: 1.683597
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 189.46597

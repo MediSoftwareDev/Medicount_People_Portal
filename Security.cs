@@ -16,8 +16,10 @@ public static class Sec
     public static bool VerifyPassword(string pw, string stored)
     {
         var p = stored.Split('.');
-        if (p.Length != 4 || p[0] != "v1" || !int.TryParse(p[1], out var it)) return false;
-        var salt = Convert.FromBase64String(p[2]); var want = Convert.FromBase64String(p[3]);
+        if (p.Length != 4 || p[0] != "v1" || !int.TryParse(p[1], out var it))
+            return false;
+        var salt = Convert.FromBase64String(p[2]); 
+        var want = Convert.FromBase64String(p[3]);
         var got = Rfc2898DeriveBytes.Pbkdf2(pw, salt, it, HashAlgorithmName.SHA512, want.Length);
         return CryptographicOperations.FixedTimeEquals(got, want);
     }

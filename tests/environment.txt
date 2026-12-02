@@ -1,0 +1,4 @@
+Runtime availability:
+dotnet: not installed / not on PATH
+v22.16.0
+Browser attempt: see tests/results.json (managed URL policy blocked).

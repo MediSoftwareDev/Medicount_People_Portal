@@ -1,0 +1,4 @@
+CSS syntax parse: PASS
+SVG XML parse: PASS
+SVG static raster render: PASS
+Backend/config/SQL comparison: PASS (26 files byte-identical)

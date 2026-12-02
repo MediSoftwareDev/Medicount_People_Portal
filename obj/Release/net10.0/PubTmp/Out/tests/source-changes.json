@@ -1,0 +1,43 @@
+{
+  "added": [
+    "Controllers/PermissionsController.cs",
+    "README.md",
+    "Services/EmployeeValidation.cs",
+    "Services/OnboardingGuard.cs",
+    "Services/RolePolicies.cs",
+    "TEST_REPORT.md",
+    "database/01-original-schema.sql",
+    "database/02-upgrade.sql",
+    "tests/RulesSmoke/Program.cs",
+    "tests/RulesSmoke/RulesSmoke.csproj",
+    "tests/browser_fixture.py",
+    "tests/environment.txt",
+    "tests/monitor.test.cjs",
+    "tests/node-results.txt",
+    "tests/results.json",
+    "tests/source-changes.json",
+    "wwwroot/modern.css",
+    "wwwroot/monitor-core.js"
+  ],
+  "modified": [
+    "Controllers/AccountController.cs",
+    "Controllers/PortalAccess.cs",
+    "Controllers/PortalController.cs",
+    "Controllers/PortalControllerBase.cs",
+    "Controllers/RecordsController.cs",
+    "Controllers/UsersController.cs",
+    "Models/Data.cs",
+    "PeoplePortal.csproj",
+    "Properties/launchSettings.json",
+    "Services/Rules.cs",
+    "Views/Portal/Index.cshtml",
+    "appsettings.json",
+    "wwwroot/pp.js",
+    "wwwroot/proto.js"
+  ],
+  "removed": [
+    "PeoplePortal.csproj.user",
+    "Properties/PublishProfiles/FolderProfile.pubxml.user",
+    "appsettings.Developmentjson"
+  ]
+}

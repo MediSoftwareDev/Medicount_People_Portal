@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: classifies each supported attendance state
+ok 1 - classifies each supported attendance state
+  ---
+  duration_ms: 1.262699
+  type: 'test'
+  ...
+# Subtest: counts all states independently of filter
+ok 2 - counts all states independently of filter
+  ---
+  duration_ms: 0.622056
+  type: 'test'
+  ...
+# Subtest: search trims and ignores case; supports name, employee ID and designation
+ok 3 - search trims and ignores case; supports name, employee ID and designation
+  ---
+  duration_ms: 0.71137
+  type: 'test'
+  ...
+# Subtest: combines status and text filters
+ok 4 - combines status and text filters
+  ---
+  duration_ms: 0.191308
+  type: 'test'
+  ...
+# Subtest: empty result and empty workforce
+ok 5 - empty result and empty workforce
+  ---
+  duration_ms: 0.169955
+  type: 'test'
+  ...
+# Subtest: unknown statuses are not mislabeled; missing values are safe
+ok 6 - unknown statuses are not mislabeled; missing values are safe
+  ---
+  duration_ms: 0.482776
+  type: 'test'
+  ...
+# Subtest: query does not mutate source
+ok 7 - query does not mutate source
+  ---
+  duration_ms: 1.427857
+  type: 'test'
+  ...
+# Subtest: generative filter invariants: 500 deterministic employee datasets
+ok 8 - generative filter invariants: 500 deterministic employee datasets
+  ---
+  duration_ms: 13.074977
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 70.526639

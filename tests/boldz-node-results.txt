@@ -1,0 +1,130 @@
+TAP version 13
+# Subtest: editorial stylesheet loaded after motion stylesheet
+ok 1 - editorial stylesheet loaded after motion stylesheet
+  ---
+  duration_ms: 0.816561
+  type: 'test'
+  ...
+# Subtest: red editorial design and common layout selectors
+ok 2 - red editorial design and common layout selectors
+  ---
+  duration_ms: 0.474921
+  type: 'test'
+  ...
+# Subtest: responsive rules and reduced motion remain present
+ok 3 - responsive rules and reduced motion remain present
+  ---
+  duration_ms: 0.295635
+  type: 'test'
+  ...
+# Subtest: new local graphic has motion and reduced-motion fallback
+ok 4 - new local graphic has motion and reduced-motion fallback
+  ---
+  duration_ms: 0.307598
+  type: 'test'
+  ...
+# Subtest: classifies each supported attendance state
+ok 5 - classifies each supported attendance state
+  ---
+  duration_ms: 2.500357
+  type: 'test'
+  ...
+# Subtest: counts all states independently of filter
+ok 6 - counts all states independently of filter
+  ---
+  duration_ms: 0.422044
+  type: 'test'
+  ...
+# Subtest: search trims and ignores case; supports name, employee ID and designation
+ok 7 - search trims and ignores case; supports name, employee ID and designation
+  ---
+  duration_ms: 0.572048
+  type: 'test'
+  ...
+# Subtest: combines status and text filters
+ok 8 - combines status and text filters
+  ---
+  duration_ms: 0.169486
+  type: 'test'
+  ...
+# Subtest: empty result and empty workforce
+ok 9 - empty result and empty workforce
+  ---
+  duration_ms: 0.339422
+  type: 'test'
+  ...
+# Subtest: unknown statuses are not mislabeled; missing values are safe
+ok 10 - unknown statuses are not mislabeled; missing values are safe
+  ---
+  duration_ms: 0.207139
+  type: 'test'
+  ...
+# Subtest: query does not mutate source
+ok 11 - query does not mutate source
+  ---
+  duration_ms: 3.7868
+  type: 'test'
+  ...
+# Subtest: generative filter invariants: 500 deterministic employee datasets
+ok 12 - generative filter invariants: 500 deterministic employee datasets
+  ---
+  duration_ms: 28.703759
+  type: 'test'
+  ...
+# Subtest: motion styles loaded last
+ok 13 - motion styles loaded last
+  ---
+  duration_ms: 1.552491
+  type: 'test'
+  ...
+# Subtest: local decorative graphics used in login and dashboard
+ok 14 - local decorative graphics used in login and dashboard
+  ---
+  duration_ms: 3.390598
+  type: 'test'
+  ...
+# Subtest: motion is route-scoped and reduced-motion safe (source)
+ok 15 - motion is route-scoped and reduced-motion safe (source)
+  ---
+  duration_ms: 3.934247
+  type: 'test'
+  ...
+# Subtest: responsive red theme and monitoring presentation (source)
+ok 16 - responsive red theme and monitoring presentation (source)
+  ---
+  duration_ms: 2.438305
+  type: 'test'
+  ...
+# Subtest: password-only API route contract (source)
+ok 17 - password-only API route contract (source)
+  ---
+  duration_ms: 1.394537
+  type: 'test'
+  ...
+# Subtest: legacy incomplete sessions cannot be promoted (source)
+ok 18 - legacy incomplete sessions cannot be promoted (source)
+  ---
+  duration_ms: 0.547294
+  type: 'test'
+  ...
+# Subtest: no authenticator interaction remains in active frontend or user action API (source)
+ok 19 - no authenticator interaction remains in active frontend or user action API (source)
+  ---
+  duration_ms: 1.611565
+  type: 'test'
+  ...
+# Subtest: shared red theme and layout contract (source)
+ok 20 - shared red theme and layout contract (source)
+  ---
+  duration_ms: 2.988581
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 164.623686

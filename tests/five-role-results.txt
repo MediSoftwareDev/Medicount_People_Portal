@@ -1,0 +1,184 @@
+TAP version 13
+# Subtest: editorial stylesheet loaded after motion stylesheet
+ok 1 - editorial stylesheet loaded after motion stylesheet
+  ---
+  duration_ms: 11.014628
+  type: 'test'
+  ...
+# Subtest: red editorial design and common layout selectors
+ok 2 - red editorial design and common layout selectors
+  ---
+  duration_ms: 3.032238
+  type: 'test'
+  ...
+# Subtest: responsive rules and reduced motion remain present
+ok 3 - responsive rules and reduced motion remain present
+  ---
+  duration_ms: 0.466905
+  type: 'test'
+  ...
+# Subtest: new local graphic has motion and reduced-motion fallback
+ok 4 - new local graphic has motion and reduced-motion fallback
+  ---
+  duration_ms: 5.463786
+  type: 'test'
+  ...
+# Subtest: exactly five server roles
+ok 5 - exactly five server roles
+  ---
+  duration_ms: 1.241235
+  type: 'test'
+  ...
+# Subtest: stored custom roles ignored and role family immutable
+ok 6 - stored custom roles ignored and role family immutable
+  ---
+  duration_ms: 0.388687
+  type: 'test'
+  ...
+# Subtest: unsupported account blocked at login and session check
+ok 7 - unsupported account blocked at login and session check
+  ---
+  duration_ms: 0.308214
+  type: 'test'
+  ...
+# Subtest: no Director persona or role editor cloning
+ok 8 - no Director persona or role editor cloning
+  ---
+  duration_ms: 4.545289
+  type: 'test'
+  ...
+# Subtest: legacy director review stage reserved for existing Super Admin
+ok 9 - legacy director review stage reserved for existing Super Admin
+  ---
+  duration_ms: 1.636045
+  type: 'test'
+  ...
+# Subtest: classifies each supported attendance state
+ok 10 - classifies each supported attendance state
+  ---
+  duration_ms: 1.784399
+  type: 'test'
+  ...
+# Subtest: counts all states independently of filter
+ok 11 - counts all states independently of filter
+  ---
+  duration_ms: 0.24424
+  type: 'test'
+  ...
+# Subtest: search trims and ignores case; supports name, employee ID and designation
+ok 12 - search trims and ignores case; supports name, employee ID and designation
+  ---
+  duration_ms: 0.255078
+  type: 'test'
+  ...
+# Subtest: combines status and text filters
+ok 13 - combines status and text filters
+  ---
+  duration_ms: 0.276091
+  type: 'test'
+  ...
+# Subtest: empty result and empty workforce
+ok 14 - empty result and empty workforce
+  ---
+  duration_ms: 0.320006
+  type: 'test'
+  ...
+# Subtest: unknown statuses are not mislabeled; missing values are safe
+ok 15 - unknown statuses are not mislabeled; missing values are safe
+  ---
+  duration_ms: 0.173861
+  type: 'test'
+  ...
+# Subtest: query does not mutate source
+ok 16 - query does not mutate source
+  ---
+  duration_ms: 1.804725
+  type: 'test'
+  ...
+# Subtest: generative filter invariants: 500 deterministic employee datasets
+ok 17 - generative filter invariants: 500 deterministic employee datasets
+  ---
+  duration_ms: 44.235741
+  type: 'test'
+  ...
+# Subtest: motion styles loaded last
+ok 18 - motion styles loaded last
+  ---
+  duration_ms: 4.789548
+  type: 'test'
+  ...
+# Subtest: local decorative graphics used in login and dashboard
+ok 19 - local decorative graphics used in login and dashboard
+  ---
+  duration_ms: 5.030181
+  type: 'test'
+  ...
+# Subtest: motion is route-scoped and reduced-motion safe (source)
+ok 20 - motion is route-scoped and reduced-motion safe (source)
+  ---
+  duration_ms: 6.507822
+  type: 'test'
+  ...
+# Subtest: responsive red theme and monitoring presentation (source)
+ok 21 - responsive red theme and monitoring presentation (source)
+  ---
+  duration_ms: 0.921771
+  type: 'test'
+  ...
+# Subtest: Panio title, wordmark and tagline are live HTML
+ok 22 - Panio title, wordmark and tagline are live HTML
+  ---
+  duration_ms: 0.963647
+  type: 'test'
+  ...
+# Subtest: local photographic asset used on login and dashboard
+ok 23 - local photographic asset used on login and dashboard
+  ---
+  duration_ms: 1.251424
+  type: 'test'
+  ...
+# Subtest: red styling, finite motion and reduced motion
+ok 24 - red styling, finite motion and reduced motion
+  ---
+  duration_ms: 0.43544
+  type: 'test'
+  ...
+# Subtest: legal employer letterhead is preserved separately from product branding
+ok 25 - legal employer letterhead is preserved separately from product branding
+  ---
+  duration_ms: 4.723066
+  type: 'test'
+  ...
+# Subtest: password-only API route contract (source)
+ok 26 - password-only API route contract (source)
+  ---
+  duration_ms: 1.240718
+  type: 'test'
+  ...
+# Subtest: legacy incomplete sessions cannot be promoted (source)
+ok 27 - legacy incomplete sessions cannot be promoted (source)
+  ---
+  duration_ms: 0.260215
+  type: 'test'
+  ...
+# Subtest: no authenticator interaction remains in active frontend or user action API (source)
+ok 28 - no authenticator interaction remains in active frontend or user action API (source)
+  ---
+  duration_ms: 0.688712
+  type: 'test'
+  ...
+# Subtest: shared red theme and layout contract (source)
+ok 29 - shared red theme and layout contract (source)
+  ---
+  duration_ms: 1.387375
+  type: 'test'
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 29
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 473.151449

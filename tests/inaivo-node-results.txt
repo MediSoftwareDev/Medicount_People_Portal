@@ -1,0 +1,196 @@
+TAP version 13
+# Subtest: exactly five server roles
+ok 1 - exactly five server roles
+  ---
+  duration_ms: 0.797672
+  type: 'test'
+  ...
+# Subtest: stored custom roles ignored and role family immutable
+ok 2 - stored custom roles ignored and role family immutable
+  ---
+  duration_ms: 0.24298
+  type: 'test'
+  ...
+# Subtest: unsupported account blocked at login and session check
+ok 3 - unsupported account blocked at login and session check
+  ---
+  duration_ms: 0.322999
+  type: 'test'
+  ...
+# Subtest: no Director persona or role editor cloning
+ok 4 - no Director persona or role editor cloning
+  ---
+  duration_ms: 2.142716
+  type: 'test'
+  ...
+# Subtest: legacy director review stage reserved for existing Super Admin
+ok 5 - legacy director review stage reserved for existing Super Admin
+  ---
+  duration_ms: 1.036517
+  type: 'test'
+  ...
+# Subtest: Inaivo name, tagline and logo on login and shell
+ok 6 - Inaivo name, tagline and logo on login and shell
+  ---
+  duration_ms: 0.954755
+  type: 'test'
+  ...
+# Subtest: all 14 abstract 16:9 assets exist and contain brand colors, no embedded text or photos
+ok 7 - all 14 abstract 16:9 assets exist and contain brand colors, no embedded text or photos
+  ---
+  duration_ms: 1.306757
+  type: 'test'
+  ...
+# Subtest: attendance artwork is state-specific and empty and returned states are linked
+ok 8 - attendance artwork is state-specific and empty and returned states are linked
+  ---
+  duration_ms: 0.838613
+  type: 'test'
+  ...
+# Subtest: white base, Calibri, final stylesheet, reduced-motion and darker teal control color
+ok 9 - white base, Calibri, final stylesheet, reduced-motion and darker teal control color
+  ---
+  duration_ms: 0.326814
+  type: 'test'
+  ...
+# Subtest: decorative photography retired and employee photo URL remains
+ok 10 - decorative photography retired and employee photo URL remains
+  ---
+  duration_ms: 1.573532
+  type: 'test'
+  ...
+# Subtest: classifies each supported attendance state
+ok 11 - classifies each supported attendance state
+  ---
+  duration_ms: 1.206268
+  type: 'test'
+  ...
+# Subtest: counts all states independently of filter
+ok 12 - counts all states independently of filter
+  ---
+  duration_ms: 0.20891
+  type: 'test'
+  ...
+# Subtest: search trims and ignores case; supports name, employee ID and designation
+ok 13 - search trims and ignores case; supports name, employee ID and designation
+  ---
+  duration_ms: 0.287957
+  type: 'test'
+  ...
+# Subtest: combines status and text filters
+ok 14 - combines status and text filters
+  ---
+  duration_ms: 0.108972
+  type: 'test'
+  ...
+# Subtest: empty result and empty workforce
+ok 15 - empty result and empty workforce
+  ---
+  duration_ms: 0.150733
+  type: 'test'
+  ...
+# Subtest: unknown statuses are not mislabeled; missing values are safe
+ok 16 - unknown statuses are not mislabeled; missing values are safe
+  ---
+  duration_ms: 0.103033
+  type: 'test'
+  ...
+# Subtest: query does not mutate source
+ok 17 - query does not mutate source
+  ---
+  duration_ms: 0.856219
+  type: 'test'
+  ...
+# Subtest: generative filter invariants: 500 deterministic employee datasets
+ok 18 - generative filter invariants: 500 deterministic employee datasets
+  ---
+  duration_ms: 14.89718
+  type: 'test'
+  ...
+# Subtest: employee dashboard displays personal photo and attendance tab exposes punch controls
+ok 19 - employee dashboard displays personal photo and attendance tab exposes punch controls
+  ---
+  duration_ms: 3.384596
+  type: 'test'
+  ...
+# Subtest: all four punch and break buttons call dedicated endpoint with action and no client timestamp or employee ID
+ok 20 - all four punch and break buttons call dedicated endpoint with action and no client timestamp or employee ID
+  ---
+  duration_ms: 1.3697
+  type: 'test'
+  ...
+# Subtest: break sheet shows real break and reconciliation shows matched and absent punches
+ok 21 - break sheet shows real break and reconciliation shows matched and absent punches
+  ---
+  duration_ms: 14.91098
+  type: 'test'
+  ...
+# Subtest: correction submit and reviewer decision hit dedicated API
+ok 22 - correction submit and reviewer decision hit dedicated API
+  ---
+  duration_ms: 1.044499
+  type: 'test'
+  ...
+# Subtest: helpdesk submission calls server and payslips use authenticated download links
+ok 23 - helpdesk submission calls server and payslips use authenticated download links
+  ---
+  duration_ms: 1.625009
+  type: 'test'
+  ...
+# Subtest: attendance server timestamp, immutable punch history, permission and correction checks exist (source)
+ok 24 - attendance server timestamp, immutable punch history, permission and correction checks exist (source)
+  ---
+  duration_ms: 0.28987
+  type: 'test'
+  ...
+# Subtest: Zoho API download checks employee and folder mapping again, verifies PDF and does not expose token (source)
+ok 25 - Zoho API download checks employee and folder mapping again, verifies PDF and does not expose token (source)
+  ---
+  duration_ms: 0.406873
+  type: 'test'
+  ...
+# Subtest: helpdesk stores ticket before attempting notification and uses configured recipient (source)
+ok 26 - helpdesk stores ticket before attempting notification and uses configured recipient (source)
+  ---
+  duration_ms: 0.228539
+  type: 'test'
+  ...
+# Subtest: engagement endpoints removed, attendance navigation explicit and role restrictions preserved (source)
+ok 27 - engagement endpoints removed, attendance navigation explicit and role restrictions preserved (source)
+  ---
+  duration_ms: 0.560351
+  type: 'test'
+  ...
+# Subtest: profile uses personal photo, upload and initials rather than stock header
+ok 28 - profile uses personal photo, upload and initials rather than stock header
+  ---
+  duration_ms: 1.519633
+  type: 'test'
+  ...
+# Subtest: profile photo endpoint is authenticated and owner scoped
+ok 29 - profile photo endpoint is authenticated and owner scoped
+  ---
+  duration_ms: 0.388756
+  type: 'test'
+  ...
+# Subtest: training module removed from active views, synchronization and server map
+ok 30 - training module removed from active views, synchronization and server map
+  ---
+  duration_ms: 1.997331
+  type: 'test'
+  ...
+# Subtest: Calibri is the primary font and user-facing stylesheet cache version changes
+ok 31 - Calibri is the primary font and user-facing stylesheet cache version changes
+  ---
+  duration_ms: 0.247677
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 120.459419

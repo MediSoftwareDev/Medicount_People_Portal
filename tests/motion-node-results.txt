@@ -1,0 +1,106 @@
+TAP version 13
+# Subtest: classifies each supported attendance state
+ok 1 - classifies each supported attendance state
+  ---
+  duration_ms: 2.634763
+  type: 'test'
+  ...
+# Subtest: counts all states independently of filter
+ok 2 - counts all states independently of filter
+  ---
+  duration_ms: 0.350737
+  type: 'test'
+  ...
+# Subtest: search trims and ignores case; supports name, employee ID and designation
+ok 3 - search trims and ignores case; supports name, employee ID and designation
+  ---
+  duration_ms: 0.378478
+  type: 'test'
+  ...
+# Subtest: combines status and text filters
+ok 4 - combines status and text filters
+  ---
+  duration_ms: 0.262369
+  type: 'test'
+  ...
+# Subtest: empty result and empty workforce
+ok 5 - empty result and empty workforce
+  ---
+  duration_ms: 0.325083
+  type: 'test'
+  ...
+# Subtest: unknown statuses are not mislabeled; missing values are safe
+ok 6 - unknown statuses are not mislabeled; missing values are safe
+  ---
+  duration_ms: 0.248123
+  type: 'test'
+  ...
+# Subtest: query does not mutate source
+ok 7 - query does not mutate source
+  ---
+  duration_ms: 2.002773
+  type: 'test'
+  ...
+# Subtest: generative filter invariants: 500 deterministic employee datasets
+ok 8 - generative filter invariants: 500 deterministic employee datasets
+  ---
+  duration_ms: 21.017171
+  type: 'test'
+  ...
+# Subtest: motion styles loaded last
+ok 9 - motion styles loaded last
+  ---
+  duration_ms: 0.822775
+  type: 'test'
+  ...
+# Subtest: local decorative graphics used in login and dashboard
+ok 10 - local decorative graphics used in login and dashboard
+  ---
+  duration_ms: 2.055426
+  type: 'test'
+  ...
+# Subtest: motion is route-scoped and reduced-motion safe (source)
+ok 11 - motion is route-scoped and reduced-motion safe (source)
+  ---
+  duration_ms: 1.594297
+  type: 'test'
+  ...
+# Subtest: responsive red theme and monitoring presentation (source)
+ok 12 - responsive red theme and monitoring presentation (source)
+  ---
+  duration_ms: 1.460114
+  type: 'test'
+  ...
+# Subtest: password-only API route contract (source)
+ok 13 - password-only API route contract (source)
+  ---
+  duration_ms: 1.710842
+  type: 'test'
+  ...
+# Subtest: legacy incomplete sessions cannot be promoted (source)
+ok 14 - legacy incomplete sessions cannot be promoted (source)
+  ---
+  duration_ms: 0.538649
+  type: 'test'
+  ...
+# Subtest: no authenticator interaction remains in active frontend or user action API (source)
+ok 15 - no authenticator interaction remains in active frontend or user action API (source)
+  ---
+  duration_ms: 0.861626
+  type: 'test'
+  ...
+# Subtest: shared red theme and layout contract (source)
+ok 16 - shared red theme and layout contract (source)
+  ---
+  duration_ms: 1.808898
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 118.926287

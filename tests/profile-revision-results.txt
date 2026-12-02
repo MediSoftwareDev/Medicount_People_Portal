@@ -1,0 +1,256 @@
+TAP version 13
+# Subtest: editorial stylesheet loaded after motion stylesheet
+ok 1 - editorial stylesheet loaded after motion stylesheet
+  ---
+  duration_ms: 0.97745
+  type: 'test'
+  ...
+# Subtest: red editorial design and common layout selectors
+ok 2 - red editorial design and common layout selectors
+  ---
+  duration_ms: 0.444701
+  type: 'test'
+  ...
+# Subtest: responsive rules and reduced motion remain present
+ok 3 - responsive rules and reduced motion remain present
+  ---
+  duration_ms: 0.257494
+  type: 'test'
+  ...
+# Subtest: new local graphic has motion and reduced-motion fallback
+ok 4 - new local graphic has motion and reduced-motion fallback
+  ---
+  duration_ms: 0.536875
+  type: 'test'
+  ...
+# Subtest: all ten photographic WebP files exist and have valid headers
+ok 5 - all ten photographic WebP files exist and have valid headers
+  ---
+  duration_ms: 4.231119
+  type: 'test'
+  ...
+# Subtest: dashboard uses distinct photo from login
+ok 6 - dashboard uses distinct photo from login
+  ---
+  duration_ms: 3.135973
+  type: 'test'
+  ...
+# Subtest: all mapped modules preserve original heading and insert decorative photo
+ok 7 - all mapped modules preserve original heading and insert decorative photo
+  ---
+  duration_ms: 15.691705
+  type: 'test'
+  ...
+# Subtest: monitoring has separate image and unauthorized or unmapped screens get no extra content
+ok 8 - monitoring has separate image and unauthorized or unmapped screens get no extra content
+  ---
+  duration_ms: 3.41196
+  type: 'test'
+  ...
+# Subtest: final styles load last, hide compact photos on narrow screens and respect reduced motion
+ok 9 - final styles load last, hide compact photos on narrow screens and respect reduced motion
+  ---
+  duration_ms: 0.68815
+  type: 'test'
+  ...
+# Subtest: exactly five server roles
+ok 10 - exactly five server roles
+  ---
+  duration_ms: 1.117171
+  type: 'test'
+  ...
+# Subtest: stored custom roles ignored and role family immutable
+ok 11 - stored custom roles ignored and role family immutable
+  ---
+  duration_ms: 0.360709
+  type: 'test'
+  ...
+# Subtest: unsupported account blocked at login and session check
+ok 12 - unsupported account blocked at login and session check
+  ---
+  duration_ms: 0.498702
+  type: 'test'
+  ...
+# Subtest: no Director persona or role editor cloning
+ok 13 - no Director persona or role editor cloning
+  ---
+  duration_ms: 4.302172
+  type: 'test'
+  ...
+# Subtest: legacy director review stage reserved for existing Super Admin
+ok 14 - legacy director review stage reserved for existing Super Admin
+  ---
+  duration_ms: 2.824641
+  type: 'test'
+  ...
+# Subtest: classifies each supported attendance state
+ok 15 - classifies each supported attendance state
+  ---
+  duration_ms: 1.642333
+  type: 'test'
+  ...
+# Subtest: counts all states independently of filter
+ok 16 - counts all states independently of filter
+  ---
+  duration_ms: 0.244056
+  type: 'test'
+  ...
+# Subtest: search trims and ignores case; supports name, employee ID and designation
+ok 17 - search trims and ignores case; supports name, employee ID and designation
+  ---
+  duration_ms: 0.318606
+  type: 'test'
+  ...
+# Subtest: combines status and text filters
+ok 18 - combines status and text filters
+  ---
+  duration_ms: 0.127107
+  type: 'test'
+  ...
+# Subtest: empty result and empty workforce
+ok 19 - empty result and empty workforce
+  ---
+  duration_ms: 0.172682
+  type: 'test'
+  ...
+# Subtest: unknown statuses are not mislabeled; missing values are safe
+ok 20 - unknown statuses are not mislabeled; missing values are safe
+  ---
+  duration_ms: 0.106683
+  type: 'test'
+  ...
+# Subtest: query does not mutate source
+ok 21 - query does not mutate source
+  ---
+  duration_ms: 1.319812
+  type: 'test'
+  ...
+# Subtest: generative filter invariants: 500 deterministic employee datasets
+ok 22 - generative filter invariants: 500 deterministic employee datasets
+  ---
+  duration_ms: 20.715864
+  type: 'test'
+  ...
+# Subtest: motion styles loaded last
+ok 23 - motion styles loaded last
+  ---
+  duration_ms: 1.174161
+  type: 'test'
+  ...
+# Subtest: local decorative graphics used in login and dashboard
+ok 24 - local decorative graphics used in login and dashboard
+  ---
+  duration_ms: 2.48552
+  type: 'test'
+  ...
+# Subtest: motion is route-scoped and reduced-motion safe (source)
+ok 25 - motion is route-scoped and reduced-motion safe (source)
+  ---
+  duration_ms: 2.575571
+  type: 'test'
+  ...
+# Subtest: responsive red theme and monitoring presentation (source)
+ok 26 - responsive red theme and monitoring presentation (source)
+  ---
+  duration_ms: 0.180001
+  type: 'test'
+  ...
+# Subtest: Panio title, wordmark and tagline are live HTML
+ok 27 - Panio title, wordmark and tagline are live HTML
+  ---
+  duration_ms: 1.153324
+  type: 'test'
+  ...
+# Subtest: local photographic asset used on login and dashboard
+ok 28 - local photographic asset used on login and dashboard
+  ---
+  duration_ms: 2.344163
+  type: 'test'
+  ...
+# Subtest: red styling, finite motion and reduced motion
+ok 29 - red styling, finite motion and reduced motion
+  ---
+  duration_ms: 0.490448
+  type: 'test'
+  ...
+# Subtest: legal employer letterhead is preserved separately from product branding
+ok 30 - legal employer letterhead is preserved separately from product branding
+  ---
+  duration_ms: 4.5723
+  type: 'test'
+  ...
+# Subtest: professional overrides load after previous presentation layers
+ok 31 - professional overrides load after previous presentation layers
+  ---
+  duration_ms: 1.311104
+  type: 'test'
+  ...
+# Subtest: login form precedes decorative photo without duplicate hero copy
+ok 32 - login form precedes decorative photo without duplicate hero copy
+  ---
+  duration_ms: 0.640733
+  type: 'test'
+  ...
+# Subtest: shared responsive layout contains mobile navigation, local table scrolling and reduced motion
+ok 33 - shared responsive layout contains mobile navigation, local table scrolling and reduced motion
+  ---
+  duration_ms: 0.241836
+  type: 'test'
+  ...
+# Subtest: profile uses personal photo, upload and initials rather than stock header
+ok 34 - profile uses personal photo, upload and initials rather than stock header
+  ---
+  duration_ms: 6.747888
+  type: 'test'
+  ...
+# Subtest: profile photo endpoint is authenticated and owner scoped
+ok 35 - profile photo endpoint is authenticated and owner scoped
+  ---
+  duration_ms: 0.586098
+  type: 'test'
+  ...
+# Subtest: training module removed from active views, synchronization and server map
+ok 36 - training module removed from active views, synchronization and server map
+  ---
+  duration_ms: 3.41041
+  type: 'test'
+  ...
+# Subtest: Calibri is the primary font and user-facing stylesheet cache version changes
+ok 37 - Calibri is the primary font and user-facing stylesheet cache version changes
+  ---
+  duration_ms: 0.321859
+  type: 'test'
+  ...
+# Subtest: password-only API route contract (source)
+ok 38 - password-only API route contract (source)
+  ---
+  duration_ms: 1.002066
+  type: 'test'
+  ...
+# Subtest: legacy incomplete sessions cannot be promoted (source)
+ok 39 - legacy incomplete sessions cannot be promoted (source)
+  ---
+  duration_ms: 0.503382
+  type: 'test'
+  ...
+# Subtest: no authenticator interaction remains in active frontend or user action API (source)
+ok 40 - no authenticator interaction remains in active frontend or user action API (source)
+  ---
+  duration_ms: 0.837854
+  type: 'test'
+  ...
+# Subtest: shared red theme and layout contract (source)
+ok 41 - shared red theme and layout contract (source)
+  ---
+  duration_ms: 2.928101
+  type: 'test'
+  ...
+1..41
+# tests 41
+# suites 0
+# pass 41
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 285.453906

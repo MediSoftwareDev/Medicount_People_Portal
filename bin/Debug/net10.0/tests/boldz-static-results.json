@@ -1,0 +1,12 @@
+{
+  "unchanged_backend_and_database_files": 25,
+  "changed_original_files": [
+    "PeoplePortal/wwwroot/graphics/connected-people.svg",
+    "PeoplePortal/wwwroot/proto.js",
+    "PeoplePortal/Views/Portal/Index.cshtml"
+  ],
+  "css_parse": "PASS",
+  "svg_xml": "PASS",
+  "browser": "BLOCKED by administrator policy; five role flows could not navigate",
+  "dotnet": "Not executed; SDK unavailable"
+}

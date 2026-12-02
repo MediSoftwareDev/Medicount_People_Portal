@@ -1,0 +1,27 @@
+/* Panio photography and motion system: final layer, after professional.css. */
+.photo-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,200px);align-items:center;gap:20px;min-width:0;padding:16px 18px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.photo-head>.head{min-width:0;margin:0;padding:0;flex-wrap:wrap;align-items:center;gap:12px;overflow-wrap:anywhere}
+.photo-head>.head>div:first-child{min-width:0;flex:1 1 220px}
+.photo-head>.head>.row{margin-left:0;flex-wrap:wrap;min-width:0}
+.module-photo-frame{display:block;overflow:hidden;border-radius:8px;aspect-ratio:2/1;background:var(--block);min-width:0}
+.module-photo{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 45%;transform:none}
+.monitor>.photo-head{padding:0 0 16px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;grid-template-columns:minmax(0,1fr) minmax(100px,170px)}
+.hero>.hero-art{object-position:center 45%;height:140px}
+#main.pp-page-enter .module-photo{animation:panio-module-reveal .48s cubic-bezier(.2,.65,.3,1) both}
+@keyframes panio-module-reveal{from{opacity:.5;transform:scale(1.045)}to{opacity:1;transform:scale(1)}}
+.btn,.go,#nav a,.tabs button{transition:background-color .18s ease,color .18s ease,border-color .18s ease,box-shadow .18s ease}
+@media(max-width:1024px){.photo-head{grid-template-columns:minmax(0,1fr) minmax(100px,150px);gap:12px}.monitor>.photo-head{grid-template-columns:minmax(0,1fr) 120px}}
+@media(max-width:650px){.photo-head,.monitor>.photo-head{display:block;padding:0;border:0;background:none}.module-photo-frame{display:none}.hero>.hero-art{height:115px}.photo-head>.head>div:first-child{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){#main.pp-page-enter .module-photo,.module-photo{animation:none!important;transform:none!important;transition:none!important}}
+@media print{.module-photo-frame{display:none!important}.photo-head,.monitor>.photo-head{display:block;border:0;padding:0}}
+
+/* Profile and typography revision */
+:root{--font:Calibri,Carlito,"Segoe UI",Arial,sans-serif;--head:var(--font)}
+body,button,input,select,textarea,.panio-wordmark,h1,h2,h3,h4,.auth-art .auth-title{font-family:var(--font)!important}
+.employee-photo-panel{display:flex;flex-direction:row;align-items:center;gap:24px;flex-wrap:wrap}
+.employee-avatar{position:relative;display:grid;place-items:center;width:112px;height:112px;flex:0 0 112px;border-radius:50%;overflow:hidden;background:#e8f6f1;color:#005c59;font-size:36px;font-weight:700;border:1px solid #e4e2e6}
+.employee-portrait{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.employee-portrait[hidden]{display:none!important}
+.employee-photo-info{min-width:0;flex:1 1 230px}.employee-photo-info h2,.employee-photo-info p{margin:0 0 8px}.employee-photo-info input{max-width:100%;width:100%}
+
+/* Attendance and personal dashboard */
+.dashboard-person .employee-avatar{width:76px;height:76px;flex-basis:76px;font-size:26px}.dashboard-person h2,.dashboard-person p{margin:0 0 5px}.dashboard-person{padding:16px 20px;gap:16px}.punch .acts{display:flex;flex-wrap:wrap;align-items:end;gap:12px}.punch .acts .btn{min-height:44px}.tabs button{white-space:normal;text-align:center}.btn:disabled{opacity:.55;cursor:not-allowed}.employee-photo-panel a{font-weight:600}

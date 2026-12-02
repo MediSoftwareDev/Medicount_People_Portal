@@ -1,0 +1,6 @@
+const {test}=require('node:test'); const assert=require('node:assert/strict'); const fs=require('node:fs'); const path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+test('editorial stylesheet loaded after motion stylesheet',()=>{const s=read('Views/Portal/Index.cshtml');assert.ok(s.indexOf('boldz.css')>s.indexOf('motion.css'));});
+test('red editorial design and common layout selectors',()=>{const s=read('wwwroot/boldz.css');assert.match(s,/--accent:#b31316/);for(const name of ['.hero','.auth-layout','.monitor-stats','.monitor-tools','.form','.scroll','#nav','dialog'])assert.ok(s.includes(name));assert.doesNotMatch(s,/https?:\/\//);});
+test('responsive rules and reduced motion remain present',()=>{const s=read('wwwroot/boldz.css');for(const w of [1000,820,520,350])assert.ok(s.includes(`@media(max-width:${w}px)`));assert.match(s,/prefers-reduced-motion:reduce/);assert.match(s,/animation:none!important/);assert.match(s,/input\[type=checkbox\]/);});
+test('new local graphic has motion and reduced-motion fallback',()=>{const s=read('wwwroot/graphics/connected-people.svg');assert.match(s,/viewBox="0 0 560 400"/);assert.match(s,/prefers-reduced-motion:reduce/);assert.match(s,/animation:none/);assert.match(s,/GROW TOGETHER/);assert.doesNotMatch(s,/<script|<image|<foreignObject/i);});
