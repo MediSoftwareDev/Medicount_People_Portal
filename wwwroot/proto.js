@@ -920,7 +920,20 @@ VIEWS.reports = () => {
     const cnt = (arr, f) => { const o = {}; arr.forEach(x => { const v = f(x); o[v] = (o[v] || 0) + 1 }); return Object.entries(o) };
     let body;
     if (tab === 'people') body = `<div class="cols"><div class="panel"><h2>By status</h2>${barsH(cnt(ks, empStatus))}</div><div class="panel"><h2>By designation</h2>${barsH(cnt(ks, e => E[e].title))}</div><div class="panel"><h2>By work mode</h2>${barsH(cnt(ks, e => S.shift[e].wfh ? 'Work from home' : 'Work from office'))}</div></div>`;
-    if (tab === 'att') body = `<div class="panel"><h2>November 2026 to date</h2>${tblH(['Employee', 'Days entered#', 'Approved#', 'Awaiting approval#', 'LWP days#', 'Avg office hours#'], ks.map(e => { const v = Object.values(S.ts[e]), w = v.filter(d => d.h > 0), sw = w.filter(d => d.sw > 0); return [nm(e), w.length, v.filter(d => d.st === 'approved').length, v.filter(d => d.st === 'submitted').length, v.filter(d => /^lwp/.test(d.st)).length, sw.length ? hm(sw.reduce((a, d) => a + d.sw, 0) / sw.length) : '—'] }))}</div>`;
+    if (tab === 'att') {
+        const currentMonth = TODAY.slice(0, 7);
+        const requestedMonth = /^\d{4}-\d{2}$/.test(S.tab.attMonth || '') ? S.tab.attMonth : currentMonth;
+        const reportMonth = requestedMonth > currentMonth ? currentMonth : requestedMonth;
+        const [year, month] = reportMonth.split('-').map(Number);
+        const periodStart = reportMonth + '-01';
+        const periodEnd = reportMonth === TODAY.slice(0, 7) ? TODAY : `${reportMonth}-${String(new Date(year, month, 0).getDate()).padStart(2, '0')}`;
+        const rows = ks.map(e => {
+            const v = Object.entries(S.ts[e]).filter(([date]) => date >= periodStart && date <= periodEnd).map(([, day]) => day);
+            const entered = v.filter(day => Number(day.h) > 0), office = entered.filter(day => Number(day.sw) > 0);
+            return [nm(e), entered.length, v.filter(day => day.st === 'approved').length, v.filter(day => day.st === 'submitted').length, v.filter(day => /^lwp/.test(day.st)).length, office.length ? hm(office.reduce((sum, day) => sum + Number(day.sw), 0) / office.length) : '—'];
+        });
+        body = `<div class="panel"><div class="head"><div><h2>Attendance report</h2><p>Period: ${fmt(periodStart)} – ${fmt(periodEnd)}</p></div><label class="f">Report month<input id="report-att-month" type="month" value="${reportMonth}" max="${TODAY.slice(0, 7)}"></label></div>${tblH(['Employee', 'Days entered#', 'Approved#', 'Awaiting approval#', 'LWP days#', 'Avg office hours#'], rows)}</div>`;
+    }
     if (tab === 'leave') body = `<div class="cols"><div class="panel"><h2>Days used this year, by type</h2>${barsH(['AL', 'CO', 'RH', 'NH'].map(t => [S.bal[allEmp()[0]][t].name, ks.reduce((a, e) => a + S.bal[e][t].used, 0)]))}</div><div class="panel"><h2>Balances</h2>${tblH(['Employee', 'Annual#', 'Comp-off#', 'RH#', 'NH#'], ks.map(e => [esc(E[e].name), ...['AL', 'CO', 'RH', 'NH'].map(t => S.bal[e][t].avail.toFixed(1))]))}</div></div>`;
     if (tab === 'perf') body = `<div class="panel"><h2>Average final score by quarter</h2>${barsH(QS.map(q => { const d = TEAM.filter(e => S.perf[e][q].stage >= 5), s = d.length ? d.reduce((a, e) => a + avg(S.perf[e][q].goals), 0) / d.length : 0; return [q + ' (' + d.length + ' reviews completed)', s, s ? s.toFixed(1) : '—'] }))}</div>`;
     if (tab === 'cost') body = `<div class="panel"><h2>Net payout by month</h2>${barsH(Object.keys(MON).map(m => { const t = allEmp().reduce((a, e) => a + payOf(e, m).net, 0); return [MON[m].n + ' · ' + (S.runs[m] || 'Not run'), t, inr(t)] }))}<p class="small muted">Visible to HR only.</p></div>`;
@@ -1020,6 +1033,7 @@ Object.assign(ACT, {
 });
 document.addEventListener('change', e => {
     const t = e.target;
+    if (t.id === 'report-att-month') { S.tab.attMonth = t.value; render(); return }
     if (t.classList.contains('doc-up') && t.files.length) { const d = S.docs[me()][+t.dataset.doc]; d.st = 'Uploaded'; d.why = ''; log('Uploaded document: ' + d.n); toast(d.n + ' uploaded. HR will verify it.'); render(); return }
     if (t.classList.contains('bg-sel')) { const k = S.tab.bgEmp || PP.firstEmp(); S.bgv[k][t.dataset.c] = t.value; log('BGV ' + t.dataset.c + ' for ' + E[k].name + ' set to ' + t.value); render(); return }
     if (t.dataset.set) { S.tab[t.dataset.set] = t.value; render() }
