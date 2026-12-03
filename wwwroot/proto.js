@@ -168,14 +168,25 @@ S.claims.push({ id: 'CL-2507', cat: 'Broadband', amt: 1886, on: '21 Nov 2025', s
 /* ---------- helpers ---------- */
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-function fmt(iso) { const d = new Date(iso + 'T00:00:00'); return d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()] + ' ' + d.getFullYear() }
-function fmtS(iso) { const d = new Date(iso + 'T00:00:00'); return DOW[d.getDay()] + ' ' + d.getDate() }
+function fmt(value) {
+    const raw = String(value ?? '').trim();
+    let year, month, day, match;
+    if ((match = /^(\d{4})-(\d{2})-(\d{2})(?:$|T)/.exec(raw))) [, year, month, day] = match;
+    else if ((match = /^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/.exec(raw))) {
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        month = String(months.findIndex(m => m.toLowerCase() === match[2].toLowerCase()) + 1).padStart(2, '0');
+        [, day, , year] = match;
+    } else return raw;
+    return `${month}-${String(day).padStart(2, '0')}-${year}`;
+}
+function fmtS(value) { return fmt(value) }
 function addD(iso, n) { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
 const dow = iso => new Date(iso + 'T00:00:00').getDay();
 const hm = h => { const m = Math.round(h * 60); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') };
 const me = () => PERSONA[S.role];
 const chip = st => { const c = { Pending: 'warn', Approved: 'good', 'Referred back': 'bad', Rejected: 'bad', Disbursed: 'good', Accepted: 'good', 'Pending acceptance': 'warn', 'Exit complete': 'info', Draft: '' }[st] || ''; return `<span class="chip ${c}">${esc(st)}</span>` };
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2600) }
+PP.toast = toast;
 const myReqs = k => S.reqs.filter(r => r.emp === k);
 const HRKINDS = ['profile', 'letter'];
 const whyOf = r => r.why ? `<br><span class="small muted">Reason: ${esc(r.why)}</span>` : '';
@@ -191,7 +202,7 @@ function dayType(k, iso) { if (HOLIDAYS[iso] && HOLIDAYS[iso].cal !== 'India') r
 
 /* ---------- navigation ---------- */
 const NAV = [
-    ['home', 'Home'], ['approvals', 'My approvals', 'mgr hr'], ['sep', 'Me'], ['profile', 'My profile'], ['attendance', 'Attendance'], ['leave', 'Leave'], ['performance', 'Performance'], ['assets', 'Laptop pass'], ['claims', 'Claims'],
+    ['home', 'Home'], ['approvals', 'My approvals', 'mgr hr'], ['sep', 'Me'], ['profile', 'My profile'], ['attendance', 'Attendance'], ['leave', 'Leave'], ['assets', 'Laptop pass'], ['claims', 'Claims'],
     ['sep', 'Team', 'mgr hr'], ['shifts', 'Shift roster', 'mgr hr'], ['exits', 'Exits', 'mgr hr'], ['sep', 'Review'], ['scope', 'Scope from the call']
 ];
 function renderNav() {
@@ -244,7 +255,7 @@ const VIEWS = {};
 VIEWS.home = () => {
     const k = me(), p = E[k], q = queue().length + tsQueue().length, mine = myReqs(k).filter(r => r.st === 'Pending').length;
     const lwp = Object.values(S.ts[k]).some(d => d.st === 'lwp');
-    const tiles = [['profile', 'My profile', 'Personal, job and bank details'], ['attendance', 'Attendance', 'Weekly timesheet and work from home'], ['leave', 'Leave', 'Balances and apply'], ['performance', 'Performance', 'Quarterly goals and review'], ['assets', 'Laptop pass', 'Company assets issued to you'], ['claims', 'Claims', 'Expense reimbursement']];
+    const tiles = [['profile', 'My profile', 'Personal, job and bank details'], ['attendance', 'Attendance', 'Weekly timesheet and work from home'], ['leave', 'Leave', 'Balances and apply'], ['assets', 'Laptop pass', 'Company assets issued to you'], ['claims', 'Claims', 'Expense reimbursement']];
     if (S.role !== 'emp') tiles.unshift(['approvals', 'My approvals', 'Everything waiting on you'], ['shifts', 'Shift roster', 'Assign shifts and week offs']);
     return `<div class="hero"><div><span class="editorial-label">[ Your people workspace ]</span><h1>Welcome, ${esc(p.name.split(' ')[0])}</h1><p>${fmt(TODAY)} · Shift ${S.shift[k].start}–${S.shift[k].end} IST (8:00 AM–5:00 PM US Eastern)</p></div><img class="hero-art" src="graphics/inaivo-dashboard.svg" alt="" width="960" height="540" aria-hidden="true"></div>
   ${lwp ? `<div class="rule warn"><b>Action needed:</b> Fri 6 Nov was marked Leave Without Pay because no time was entered within 3 days. <a href="#attendance">Request a reversal</a>.</div>` : ''}
@@ -256,7 +267,7 @@ VIEWS.home = () => {
    <div class="panel"><h2>Your HR contact</h2><dl class="kv"><dt>Reporting manager</dt><dd>${esc(E[p.mgr].name)}</dd><dt>HR partner</dt><dd>HR Manager</dd><dt>HR email</dt><dd>hr_ind@medicount.com</dd><dt>Office</dt><dd>Perungudi, Chennai</dd></dl></div>
   </div>
   <div class="panel"><h2>Applications</h2><div class="tiles">${tiles.map(t => `<a class="tile" href="#${t[0]}"><b>${t[1]}</b><span>${t[2]}</span></a>`).join('')}</div></div>
-  <div class="panel"><h2>Upcoming holidays</h2><div class="scroll"><table><tr><th>Date</th><th>Holiday</th><th>Calendar</th></tr>${Object.keys(HOLIDAYS).filter(d => d >= TODAY).sort().map(d => `<tr><td>${fmtS(d)} ${fmt(d).slice(fmt(d).indexOf(' ') + 1)}</td><td>${HOLIDAYS[d].n}</td><td><span class="chip info">${HOLIDAYS[d].cal}</span></td></tr>`).join('')}</table></div></div>`;
+  <div class="panel"><h2>Upcoming holidays</h2><div class="scroll"><table><tr><th>Date</th><th>Holiday</th><th>Calendar</th></tr>${Object.keys(HOLIDAYS).filter(d => d >= TODAY).sort().map(d => `<tr><td>${fmt(d)}</td><td>${HOLIDAYS[d].n}</td><td><span class="chip info">${HOLIDAYS[d].cal}</span></td></tr>`).join('')}</table></div></div>`;
 };
 
 VIEWS.profile = () => {
@@ -457,7 +468,7 @@ VIEWS.assets = () => {
     const all = S.role === 'hr', keys = all ? Object.keys(ASSETS) : [me()];
     return `<div class="head"><div><h1>${all ? 'Asset register' : 'Laptop pass'}</h1><p>${all ? 'Every company asset issued, by employee' : 'Company assets issued to you'}</p></div></div>
   <div class="panel"><div class="scroll"><table><tr>${all ? '<th>Employee</th>' : ''}<th>Asset</th><th>Model</th><th>Serial no.</th><th>Asset tag</th><th>Issued</th><th>Warranty until</th><th>Status</th></tr>
-  ${keys.map(k => ASSETS[k].map(a => `<tr>${all ? `<td>${esc(E[k].name)}</td>` : ''}<td><b>${a.k}</b></td><td>${a.m}</td><td>${a.sn}</td><td>${a.tag}</td><td>${a.issued}</td><td>${a.war}</td><td><span class="chip ${a.st.includes('expired') ? 'warn' : 'good'}">${a.st}</span></td></tr>`).join('')).join('')}</table></div></div>
+  ${keys.map(k => ASSETS[k].map(a => `<tr>${all ? `<td>${esc(E[k].name)}</td>` : ''}<td><b>${a.k}</b></td><td>${a.m}</td><td>${a.sn}</td><td>${a.tag}</td><td>${fmt(a.issued)}</td><td>${fmt(a.war)}</td><td><span class="chip ${a.st.includes('expired') ? 'warn' : 'good'}">${a.st}</span></td></tr>`).join('')).join('')}</table></div></div>
   <div class="rule">One record per item, so there is no separate asset tracker to maintain. The same list feeds the asset confirmation step when someone leaves.</div>`;
 };
 
@@ -470,7 +481,7 @@ VIEWS.claims = () => `<div class="head"><div><h1>Claims and reimbursements</h1><
    <label class="f wide">Business justification<textarea id="cl-why"></textarea></label></div>
    <label class="row small"><input type="checkbox" id="cl-ok"> I confirm the bill is in my name and has not been claimed before.</label>
    <div><button class="btn pri" data-act="claim">Submit claim</button></div></div>
-  <div class="panel"><h2>My claims</h2><div class="scroll"><table><tr><th>Claim</th><th>Category</th><th class="n">Amount</th><th>Submitted</th><th>Status</th></tr>${S.claims.filter(c => c.emp === me()).map(c => `<tr><td>${c.id}</td><td>${c.cat}</td><td class="n">₹${c.amt.toLocaleString('en-IN')}</td><td>${c.on}</td><td>${chip(c.st)}</td></tr>`).join('')}</table></div>
+  <div class="panel"><h2>My claims</h2><div class="scroll"><table><tr><th>Claim</th><th>Category</th><th class="n">Amount</th><th>Submitted</th><th>Status</th></tr>${S.claims.filter(c => c.emp === me()).map(c => `<tr><td>${c.id}</td><td>${c.cat}</td><td class="n">₹${c.amt.toLocaleString('en-IN')}</td><td>${fmt(c.on)}</td><td>${chip(c.st)}</td></tr>`).join('')}</table></div>
   <p class="small muted">A claim cannot be submitted without the bill attached. Approval goes to the reporting manager.</p></div></div>`;
 
 const EXQ = [['I am aware the employee believed that their work was', ['Meaningful', 'Valued', 'Aligned to organization goals']], ['I am aware the employee could', ['Voice concerns', 'Get mentored or coached', 'Work on self-development']], ['I believe the employee could build good relationships with', ['People with similar interests', 'Team members and other work groups', 'Seniors in the organization']], ['The employee\'s requests on the following were reasonably accommodated', ['Work from home needs', 'Office timings', 'Projects to work on']], ['The employee had regular discussions with their manager about', ['Their goals', 'Their growth opportunities', 'Feedback on their progress']], ['Due importance was given to', ['Their aspirations', 'Recognizing their work', 'Keeping their compensation competitive']], ['While at work the employee felt enthusiastic about', ['Discussing work with the team', 'Sharing views on team projects', 'Volunteering for additional projects']]];
@@ -517,7 +528,17 @@ VIEWS.scope = () => {
 };
 
 /* ---------- dialogs ---------- */
-function dlg(html) { const d = $('#dlg'); d.innerHTML = `<div class="dlg">${html}</div>`; d.showModal() }
+function dlg(html) {
+    const d = $('#dlg');
+    d.onclose = () => {
+        if (!d.open) {
+            d.replaceChildren();
+            d.removeAttribute('aria-label');
+        }
+    };
+    d.innerHTML = `<div class="dlg">${html}</div>`;
+    d.showModal();
+}
 function letterHTML(kind) {
     const k = me(), p = E[k];
     if (kind === 'pif') return `<h2>Personal information form</h2><div class="letter"><div class="lh"><b>Medicount Management Private Limited</b><br><span class="small muted">Personal information form · generated ${fmt(TODAY)}</span></div>
@@ -607,7 +628,7 @@ const ACT = {
     'ts-save': () => { tsRead('draft'); toast('Timesheet saved.'); render() },
     'ts-submit': () => { const n = tsRead('submitted'); toast(n ? n + ' day' + (n > 1 ? 's' : '') + ' submitted to ' + (E[E[me()].mgr]?.name || 'assigned manager') + '.' : 'Enter hours for at least one day first.'); render() },
     'ts-copy': () => { const k = me(); week(S.tab.week || PP.week0()).forEach(d => { if (d <= TODAY && dayType(k, d) === 'work' && !S.ts[k][d]) S.ts[k][d] = { h: 9, st: 'draft', sw: 0 } }); toast('Copied 9:00 into the open days.'); render() },
-    lwp: d => { S.ts[me()][d.d].st = 'lwp-req'; addReq('lwp', 'LWP reversal · ' + fmtS(d.d) + ' Nov', 'Missed the 3-day entry window', { d: d.d }); toast('Reversal request sent to your manager.'); render() },
+    lwp: d => { S.ts[me()][d.d].st = 'lwp-req'; addReq('lwp', 'LWP reversal · ' + fmtS(d.d), 'Missed the 3-day entry window', { d: d.d }); toast('Reversal request sent to your manager.'); render() },
     wfh: () => {
         const f = $('#wfh-from').value, t = $('#wfh-to').value; if (!f || !t || t < f) return toast('Check the start and end dates.');
         addReq('wfh', 'Work from home · ' + $('#wfh-type').value.split(' (')[0] + ' · ' + fmtS(f) + '–' + fmtS(t), $('#wfh-reason').value + ($('#wfh-rem').value ? ' · ' + $('#wfh-rem').value : ''), { from: f, to: t }); toast('Work from home request submitted.'); render()
@@ -737,7 +758,7 @@ const scopeEmp = () => (S.role === 'hr' || S.role === 'dir') ? allEmp() : TEAM;
 
 NAV.length = 0; NAV.push(
     ['home', 'Dashboard'], ['approvals', 'Approvals center', 'mgr hr'],
-    ['sep', 'Self-service'], ['profile', 'My profile'], ['onboard', 'Onboarding', 'emp'], ['attendance', 'Attendance'], ['wfh', 'WFH / WFO'], ['leave', 'Leave'], ['pay', 'Payslips', 'emp mgr'], ['performance', 'Performance'], ['claims', 'Claims'], ['assets', 'Assets'], ['policies', 'Policies'], ['requests', 'Requests and helpdesk'], ['exits', 'Resignation', 'emp'],
+    ['sep', 'Self-service'], ['profile', 'My profile'], ['onboard', 'Onboarding', 'emp'], ['attendance', 'Attendance'], ['wfh', 'WFH / WFO'], ['leave', 'Leave'], ['pay', 'Payslips', 'emp mgr'], ['claims', 'Claims'], ['assets', 'Assets'], ['policies', 'Policies'], ['requests', 'Requests and helpdesk'], ['exits', 'Resignation', 'emp'],
     ['sep', 'People', 'mgr hr'], ['people', 'Employees', 'mgr hr'], ['onboard', 'Onboarding', 'mgr hr'], ['bgv', 'Background verification', 'mgr hr'], ['shifts', 'Shift roster', 'mgr hr'], ['exits', 'Exits', 'mgr hr'],
     ['sep', 'Company', 'mgr hr'], ['pay', 'Payroll', 'hr'], ['reports', 'Reports', 'mgr hr'], ['admin', 'Administration', 'hr'],
     ['sep', 'Review'], ['scope', 'Module map']);
@@ -748,7 +769,7 @@ VIEWS.home = () => {
     const docs = S.docs[k].filter(d => d.st === 'Pending' || d.st === 'Rejected').length, pol = S.pol.filter(x => !S.ack[k][x.id]).length;
     let top;
     if (r === 'emp') top = tilesH([[S.bal[k].AL.avail.toFixed(1), 'Annual leave left', 'leave'], [myReqs(k).filter(x => x.st === 'Pending').length, 'Requests awaiting approval', 'requests'], [docs, 'Documents to upload', 'onboard'], [pol, 'Policies to acknowledge', 'policies']]);
-    else if (r === 'mgr') top = tilesH([[queue().length + tsQueue().length, 'Approvals waiting on you', 'approvals'], [TEAM.length, 'People in your team', 'people'], [TEAM.filter(e => { const l = leaveOn(e, TODAY); return l && l.st === 'Approved' }).length, 'On leave today', 'leave'], [TEAM.filter(e => wfhOn(e, TODAY)).length, 'Working from home today', 'wfh'], [TEAM.filter(e => S.perf[e][S.q].stage === 2).length, 'Reviews awaiting your feedback', 'performance']]);
+    else if (r === 'mgr') top = tilesH([[queue().length + tsQueue().length, 'Approvals waiting on you', 'approvals'], [TEAM.length, 'People in your team', 'people'], [TEAM.filter(e => { const l = leaveOn(e, TODAY); return l && l.st === 'Approved' }).length, 'On leave today', 'leave'], [TEAM.filter(e => wfhOn(e, TODAY)).length, 'Working from home today', 'wfh']]);
     else {
         const all = allEmp();
         top = tilesH([[all.filter(e => empStatus(e) !== 'Exited').length, 'Headcount', 'people'], [all.filter(e => empStatus(e) === 'Probation').length, 'On probation', 'people'], [all.filter(e => empStatus(e) === 'Notice period').length, 'On notice', 'exits'], [all.reduce((a, e) => a + S.docs[e].filter(d => d.st === 'Uploaded').length, 0), 'Documents to verify', 'onboard'], [all.filter(e => bgvAll(e) !== 'Cleared').length, 'BGV not yet cleared', 'bgv'], [queue().length, 'Approvals waiting on you', 'approvals'], [S.tix.filter(t => t.st === 'Open').length, 'Open helpdesk tickets', 'requests']])
@@ -758,7 +779,7 @@ VIEWS.home = () => {
   ${top}
   <div class="cols">
    <div class="panel"><h2>Announcements</h2>${S.ann.slice(0, 3).map(a => `<div class="post"><b>${esc(a.t)}</b><br><span class="small muted">${fmt(a.on)}</span><p>${esc(a.b)}</p></div>`).join('')}</div>
-   <div class="panel"><h2>Upcoming holidays</h2>${tblH(['Date', 'Holiday', 'Type'], Object.keys(HOLIDAYS).filter(d => d >= TODAY).sort().slice(0, 5).map(d => [fmtS(d) + ' ' + fmt(d).slice(fmt(d).indexOf(' ') + 1), esc(HOLIDAYS[d].n), `<span class="chip info">${HOLIDAYS[d].cal}</span>`]))}
+   <div class="panel"><h2>Upcoming holidays</h2>${tblH(['Date', 'Holiday', 'Type'], Object.keys(HOLIDAYS).filter(d => d >= TODAY).sort().slice(0, 5).map(d => [fmt(d), esc(HOLIDAYS[d].n), `<span class="chip info">${HOLIDAYS[d].cal}</span>`]))}
      <p class="small muted">CH = company holiday, office closed. NH = national holiday, taken by applying in Leave.</p></div>
    <div class="panel"><h2>Your HR contact</h2><dl class="kv"><dt>Reporting manager</dt><dd>${esc(E[p.mgr].name)}</dd><dt>HR partner</dt><dd>HR Manager</dd><dt>HR email</dt><dd>hr_ind@medicount.com</dd><dt>Office</dt><dd>Perungudi, Chennai</dd></dl></div>
   </div>`;
@@ -865,7 +886,7 @@ VIEWS.requests = () => {
 
 VIEWS.assets = () => {
     const hr = S.role === 'hr', keys = hr ? allEmp() : [me()];
-    const rows = []; keys.forEach(k => ASSETS[k].forEach((a, i) => rows.push([...(hr ? [esc(E[k].name)] : []), '<b>' + esc(a.k) + '</b>', esc(a.m), esc(a.sn), a.tag, a.issued, a.war, `<span class="chip ${/expired|Returned/.test(a.st) ? 'warn' : 'good'}">${a.st}</span>`, ...(hr ? [/^Returned/.test(a.st) ? '' : `<button class="btn sm" data-act="asset-ret" data-e="${k}" data-i="${i}">Mark returned</button>`] : [])])));
+    const rows = []; keys.forEach(k => ASSETS[k].forEach((a, i) => rows.push([...(hr ? [esc(E[k].name)] : []), '<b>' + esc(a.k) + '</b>', esc(a.m), esc(a.sn), a.tag, fmt(a.issued), fmt(a.war), `<span class="chip ${/expired|Returned/.test(a.st) ? 'warn' : 'good'}">${a.st}</span>`,  ...(hr ? [/^Returned/.test(a.st) ? '' : `<button class="btn sm" data-act="asset-ret" data-e="${k}" data-i="${i}">Mark returned</button>`] : [])])));
     return `<div class="head"><div><h1>${hr ? 'Asset register' : 'My assets'}</h1><p>${hr ? 'Every company asset issued, by employee' : 'Laptop pass and other company items issued to you'}</p></div></div>
   <div class="panel">${tblH([...(hr ? ['Employee'] : []), 'Asset', 'Model', 'Serial no.', 'Asset tag', 'Issued', 'Warranty until', 'Status', ...(hr ? [''] : [])], rows, 'No assets issued yet.')}${hr ? '' : '<div><button class="btn" data-act="asset-report">Report damage or loss</button></div>'}</div>
   ${hr ? `<div class="panel"><h2>Issue an asset</h2><div class="form">${empSel('ai-emp', '', PP.firstEmp(), allEmp())}<label class="f">Item<select id="ai-item"><option>Laptop</option><option>Headset</option><option>Monitor</option><option>Access card</option></select></label><label class="f">Model<input id="ai-model" placeholder="Make and model"></label><label class="f">Serial no.<input id="ai-sn"></label><label class="f">Warranty until<input id="ai-war" type="date" value="${PP.rel('2029-11-12')}"></label></div><div><button class="btn pri" data-act="asset-issue">Issue asset</button></div></div>` : ''}
@@ -880,8 +901,10 @@ VIEWS.exits = () => {
       ${tblH(['Clearance', 'Status'], Object.keys(x.clear).map(d => [d, pill(x.clear[d] ? 'Cleared' : 'Pending')]).concat([['Assets returned', pill(x.assets ? 'Returned' : 'Pending')]]))}${x.st === 'Pending acceptance' ? '<div><button class="btn" data-act="ex-withdraw">Withdraw resignation</button></div>' : ''}</div>` :
             `<div class="panel"><h2>Submit resignation</h2><div class="form"><label class="f">Requested last working day<input id="rs-lwd" type="date" value="${addD(TODAY, S.cfg.notice)}"></label><label class="f">Reason for leaving<select id="rs-why"><option>Better opportunity</option><option>Higher studies</option><option>Relocation</option><option>Personal</option><option>Other</option></select></label><label class="f wide">Comments<textarea id="rs-note"></textarea></label></div><div><button class="btn pri" data-act="ex-resign">Submit resignation</button></div><p class="small muted">This goes to your reporting manager and HR, and opens the clearance checklist.</p></div>`}`
     }
+    const eligible = scopeEmp().filter(k => E[k] && !S.exits.some(x => x.emp === k) && !['inactive', 'separated'].includes(String(E[k].employmentStatus || '').toLowerCase()));
+    const initiate = `<div class="panel"><h2>Start an employee exit</h2>${eligible.length ? `<div class="form"><label class="f">Employee<select id="ex-start-emp">${eligible.map(k => `<option value="${esc(k)}">${esc(nm(k))}</option>`).join('')}</select></label><label class="f">Exit type<select id="ex-start-type"><option>Involuntary</option><option>Voluntary</option></select></label><label class="f wide">Reason<textarea id="ex-start-why" required></textarea></label></div><div><button class="btn pri" data-act="ex-start">Start exit</button></div>` : '<p class="muted">There are no eligible employees in your scope without an existing exit record.</p>'}<p class="small muted">Employees can also submit a resignation from Self-service. New exits are saved as pending acceptance and appear in this board.</p></div>`;
     const tab = S.tab.exit || 'accept', x = exCur(), tabs = [['accept', 'Resignations'], ['clear', 'Clearance'], ['asset', 'Asset confirmation'], ['quest', 'Manager exit questionnaire']];
-    if (!x) return `<div class="head"><div><h1>Exits</h1></div></div><div class="panel"><p class="muted">No resignations on record.</p></div>`;
+    if (!x) return `<div class="head"><div><h1>Exits</h1></div></div>${initiate}<div class="panel"><p class="muted">No exits are on record yet.</p></div>`;
     const e = E[x.emp]; let body;
     if (tab === 'accept') body = tblH(['Employee', 'Resigned', 'Last day per notice', 'Approved last day', 'Initiated by', 'Status', ''], S.exits.map((y, i) => [nm(y.emp), fmt(y.resigned), fmt(y.lwdNotice), y.lwd ? fmt(y.lwd) : `<input id="ex-lwd-${i}" type="date" value="${y.lwdNotice}" aria-label="Approved last day">`, y.by, chip(y.st), (y.lwd ? '' : `<button class="btn pri sm" data-act="ex-accept" data-i="${i}">Accept</button> `) + `<button class="btn sm" data-act="ex-sel" data-i="${i}">${S.exits.indexOf(x) === i ? 'Selected' : 'Select'}</button>`])) + `<p class="small muted">Select a row, then use the other tabs to complete that exit.</p>`;
     if (tab === 'clear') body = `<p>Each department signs off before the final settlement.</p>${Object.keys(x.clear).map(d => `<label class="row"><input type="checkbox" id="ex-c-${d}" data-act="ex-clear" data-d="${d}" ${x.clear[d] ? 'checked' : ''}> ${d} clearance ${pill(x.clear[d] ? 'Cleared' : 'Pending')}</label>`).join('')}`;
@@ -889,7 +912,7 @@ VIEWS.exits = () => {
     if (tab === 'quest') body = x.q ? `<p>${pill('Completed')} Rehire eligibility recorded as <b>${esc(x.q)}</b>.</p>` :
         `<p class="muted">Filled by the reporting manager once the employee exits.</p>${EXQ.map((g, i) => `<h3>${i + 1}. ${g[0]}</h3><div class="yn">${g[1].map((o, j) => `<fieldset><legend>${o}</legend><div class="row"><label><input type="radio" name="q${i}${j}" id="q${i}${j}y" checked> Yes</label><label><input type="radio" name="q${i}${j}" id="q${i}${j}n"> No</label></div></fieldset>`).join('')}</div>`).join('')}
     <label class="f">8. Additional inputs<textarea id="ex-add"></textarea></label><label class="f" style="max-width:320px">Eligible for rehire?<select id="ex-rehire"><option>Yes</option><option>No, do not rehire</option></select></label><div><button class="btn pri" data-act="ex-quest">Submit questionnaire</button></div>`;
-    return `<div class="head"><div><h1>Exits</h1><p>Working on: ${esc(e.name)} (${e.id}) · ${chip(x.st)}</p></div></div>${tabsH('exit', tabs, tab)}<div class="panel">${body}</div>`;
+    return `<div class="head"><div><h1>Exits</h1><p>Working on: ${esc(e.name)} (${e.id}) · ${chip(x.st)}</p></div></div>${initiate}${tabsH('exit', tabs, tab)}<div class="panel">${body}</div>`;
 };
 
 VIEWS.reports = () => {
@@ -911,7 +934,7 @@ VIEWS.admin = () => {
     <div class="form"><label class="f">Days allowed to enter attendance before LWP<input id="cf-grace" type="number" min="1" max="10" value="${c.grace}"></label><label class="f">Standard hours per day<input id="cf-std" type="number" min="1" max="12" step="0.5" value="${c.std}"></label><label class="f">Notice period (days)<input id="cf-notice" type="number" min="0" value="${c.notice}"></label></div>
     <label class="row"><input type="checkbox" id="cf-pf" ${c.pf ? 'checked' : ''}> Deduct Provident Fund (12% of basic). Leave off until the company registers for PF.</label>
     <div><button class="btn pri" data-act="cf-save">Save rules</button></div></div>`;
-    if (tab === 'hol') body = `<div class="panel"><h2>Holiday calendar</h2>${tblH(['Date', 'Holiday', 'Type', ''], Object.keys(HOLIDAYS).sort().map(d => [fmtS(d) + ' ' + fmt(d).slice(fmt(d).indexOf(' ') + 1), esc(HOLIDAYS[d].n), `<span class="chip info">${HOLIDAYS[d].cal}</span>`, `<button class="btn sm" data-act="hol-del" data-d="${d}">Remove</button>`]))}
+    if (tab === 'hol') body = `<div class="panel"><h2>Holiday calendar</h2>${tblH(['Date', 'Holiday', 'Type', ''], Object.keys(HOLIDAYS).sort().map(d => [fmt(d), esc(HOLIDAYS[d].n), `<span class="chip info">${HOLIDAYS[d].cal}</span>`, `<button class="btn sm" data-act="hol-del" data-d="${d}">Remove</button>`]))}
     <div class="form"><label class="f">Date<input id="ho-d" type="date" value="${PP.rel('2027-04-14')}"></label><label class="f">Holiday name<input id="ho-n" placeholder="e.g. Tamil New Year"></label><label class="f">Type<select id="ho-t"><option value="CH">CH · company holiday (office closed)</option><option value="NH">NH · national holiday (apply to take)</option></select></label></div><div><button class="btn pri" data-act="hol-add">Add holiday</button></div></div>`;
     if (tab === 'roles') body = `<div class="panel">${tblH(['Role', 'Scope'], [['Super Admin', 'Entire system'], ['HR Admin / HR Manager', 'HR lifecycle; payroll only with explicit permission'], ['Department Manager', 'Reporting hierarchy'], ['Team Lead / Supervisor', 'Assigned team; input and recommendations'], ['Employee', 'Self-service']])}</div>`;
     if (tab === 'log') body = `<div class="panel">${tblH(['When', 'Who', 'Action'], S.log.map(l => [l.t, esc(l.who), esc(l.m)]))}<p class="small muted">Every submission, approval and configuration change in this session is recorded here.</p></div>`;
@@ -949,11 +972,11 @@ Object.assign(ACT, {
         for (const [k, f] of Object.entries(fields))
         {
             profile[k] = $('#ne-' + f).value.trim();
-            if (!profile[k]) return toast('Complete all required employee fields.');
+            if (!profile[k]) return PP.toast('Complete all required employee fields.');
         }
-        if (profile.name.split(/\s+/).length < 2 || !$('#ne-email').checkValidity() || !/^\+[1-9][0-9]{0,3}$/.test(profile.countryCode) || !/^\d{6,14}$/.test(profile.phone)) return toast('Check full name, email and phone number.');
-        if (allEmp().some(k => k !== S.tab.editEmployee && (E[k].id.toLowerCase() === profile.id.toLowerCase() || E[k].email?.toLowerCase() === profile.email.toLowerCase()))) return toast('Employee ID or email already exists.');
-        const editing = S.tab.editEmployee, k = editing || PP.newKey(); E[k] = editing ? { ...E[k], ...profile } : profile; if (!editing) { seedEmp(k, false); S.sal[k] = 0; } delete S.tab.editEmployee; S.tab.people = 'dir'; render(); toast('Saving employee profile…');
+        if (profile.name.split(/\s+/).length < 2 || !$('#ne-email').checkValidity() || !/^\+[1-9][0-9]{0,3}$/.test(profile.countryCode) || !/^\d{6,14}$/.test(profile.phone)) return PP.toast('Check full name, email and phone number.');
+        if (allEmp().some(k => k !== S.tab.editEmployee && (E[k].id.toLowerCase() === profile.id.toLowerCase() || E[k].email?.toLowerCase() === profile.email.toLowerCase()))) return PP.toast('Employee ID or email already exists.');
+        const editing = S.tab.editEmployee, k = editing || PP.newKey(); E[k] = editing ? { ...E[k], ...profile } : profile; if (!editing) { seedEmp(k, false); S.sal[k] = 0; } delete S.tab.editEmployee; S.tab.people = 'dir'; render(); PP.toast('Saving employee profile…');
     },
     'doc-ok': d => { const k = S.tab.obEmp || PP.firstEmp(), x = S.docs[k][+d.i]; x.st = 'Verified'; x.why = ''; log('Verified ' + x.n + ' for ' + E[k].name); toast(x.n + ' approved.'); render() },
     'doc-rej': d => { dlg(`<h2>Reject document</h2><label class="f">Reason (required)<textarea id="dr-why" placeholder="Tell the employee what to upload again"></textarea></label><div class="row"><button class="btn pri" data-act="doc-rej-send" data-i="${d.i}">Reject</button><button class="btn" data-act="close">Cancel</button></div>`) },
@@ -987,6 +1010,7 @@ Object.assign(ACT, {
     'hol-add': () => { const d = $('#ho-d').value, n = $('#ho-n').value.trim(); if (!d || !n) return toast('Enter the date and holiday name.'); HOLIDAYS[d] = { n, cal: $('#ho-t').value }; log('Added holiday: ' + n); toast('Holiday added.'); render() },
     'hol-del': d => { log('Removed holiday: ' + HOLIDAYS[d.d].n); delete HOLIDAYS[d.d]; render() },
     'ex-resign': () => { const k = me(); S.exits.push({ emp: k, resigned: TODAY, lwdNotice: addD(TODAY, S.cfg.notice), lwd: '', type: 'Voluntary', by: 'Employee', st: 'Pending acceptance', clear: { IT: false, Finance: false, HR: false, Admin: false }, assets: false, q: null, why: $('#rs-why').value }); log('Submitted resignation'); toast('Resignation sent to your manager and HR.'); render() },
+    'ex-start': () => { const k = $('#ex-start-emp').value, e = E[k], why = $('#ex-start-why').value.trim(); if (!e || !scopeEmp().includes(k) || S.exits.some(x => x.emp === k) || ['inactive', 'separated'].includes(String(e.employmentStatus || '').toLowerCase())) return toast('Select an eligible employee in your scope.'); if (!why) return toast('Enter a reason for the exit.'); S.exits.push({ emp: k, resigned: TODAY, lwdNotice: addD(TODAY, S.cfg.notice), lwd: '', type: $('#ex-start-type').value, by: S.role === 'hr' ? 'HR' : 'Manager', st: 'Pending acceptance', clear: { IT: false, Finance: false, HR: false, Admin: false }, assets: false, q: null, why }); log('Initiated exit for ' + e.name); toast('Exit started and added to the board.'); render() },
     'ex-withdraw': () => { S.exits = S.exits.filter(x => x.emp !== me()); log('Withdrew resignation'); toast('Resignation withdrawn.'); render() },
     'ex-sel': d => { S.tab.exIdx = +d.i; render() },
     'ex-accept': d => { const x = S.exits[+d.i]; x.lwd = $('#ex-lwd-' + d.i).value || x.lwdNotice; x.st = 'Accepted'; S.tab.exIdx = +d.i; log('Accepted resignation of ' + E[x.emp].name); toast('Resignation accepted.'); render() },
@@ -1019,7 +1043,7 @@ function donut(groups, total) {
     return `<div class="donut"><svg width="120" height="120" viewBox="0 0 120 120" fill="none" stroke-width="18" role="img" aria-label="${total} people: ${groups.map(g => g[1] + ' ' + esc(g[0])).join(', ')}">${groups.map(([l, n], i) => { const len = n / total * C, s = `<circle cx="60" cy="60" r="40" stroke="${cols[i % 6]}" stroke-dasharray="${Math.max(0, len - 2).toFixed(1)} ${C}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 60 60)"/>`; off += len; return s }).join('')}<text x="60" y="68" text-anchor="middle" fill="#2a3238" font-family="Nunito, sans-serif" font-weight="800" font-size="26">${total}</text></svg>
   <div class="lg">${groups.map(([l, n], i) => `<span><i style="background:${cols[i % 6]}"></i>${esc(l)} · ${n}</span>`).join('')}</div></div>`
 }
-const holRows = n => Object.keys(HOLIDAYS).filter(d => d >= TODAY).sort().slice(0, n).map(d => `<div class="hrow"><div class="dt"><small>${fmt(d).split(' ')[1].toUpperCase()}</small><b>${+d.slice(8)}</b></div><span style="flex:1">${esc(HOLIDAYS[d].n)}</span>${pill(HOLIDAYS[d].cal === 'CH' ? 'Approved' : 'Pending').replace(/>[^<]+</, '>' + HOLIDAYS[d].cal + '<')}</div>`).join('');
+const holRows = n => Object.keys(HOLIDAYS).filter(d => d >= TODAY).sort().slice(0, n).map(d => { const [month, day] = fmt(d).split('-'); return `<div class="hrow"><div class="dt"><small>${month}</small><b>${+day}</b></div><span style="flex:1">${esc(HOLIDAYS[d].n)}</span>${pill(HOLIDAYS[d].cal === 'CH' ? 'Approved' : 'Pending').replace(/>[^<]+</, '>' + HOLIDAYS[d].cal + '<')}</div>` }).join('');
 const annCard = () => { const a = S.ann[0]; if (!a) return ''; return `<div class="ann"><span class="small" style="letter-spacing:.1em;text-transform:uppercase">Announcement</span><h2>${esc(a.t)}</h2><p>${esc(a.b)}</p><a href="#engage">Read all announcements</a></div>` };
 
 renderNav = function () {
@@ -1054,7 +1078,7 @@ VIEWS.home = () => {
     }
     else if (r === 'mgr') {
         stats = [[TEAM.length, 'In your team'], [TEAM.filter(e => { const l = leaveOn(e, TODAY); return l && l.st === 'Approved' }).length, 'On leave today'], [TEAM.filter(e => wfhOn(e, TODAY)).length, 'Working from home']];
-        kp = kpi('approvals', '#b91c36', q.length, 'Requests waiting on you', 'approvals') + kpi('attendance', '#96c93d', tq.length, 'Timesheets to approve', 'approvals') + kpi('performance', '#e5a2ad', TEAM.filter(e => S.perf[e][S.q].stage === 2).length, 'Reviews awaiting your feedback', 'performance')
+        kp = kpi('approvals', '#b91c36', q.length, 'Requests waiting on you', 'approvals') + kpi('attendance', '#96c93d', tq.length, 'Timesheets to approve', 'approvals')
     }
     else {
         stats = [[S.bal[k].AL.avail.toFixed(1), 'Annual leave left'], [hm(hrs), 'Hours this week'], [myReqs(k).filter(x => x.st === 'Pending').length, 'Requests pending']];
@@ -1167,22 +1191,15 @@ const fmtT = ms => new Date(ms).toLocaleTimeString('en-US', {
     minute: '2-digit',
     timeZone: browserTimeZone()
 });
-function browserTimeZone() {
-    const zone = PP.zone?.trim() || 'America/New_York';
-    return zone === 'Eastern Standard Time' ? 'America/New_York' : zone;
-}
+function browserTimeZone() { return PP.browserTimeZone(); }
 const dur = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 3600) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') };
 const durM = ms => { const m = Math.max(0, Math.round(ms / MIN)); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') };
 const brkMs = (p, now) => p.correctionId ? (p.correctedBreakMinutes || 0) * 60000 : p.breaks.reduce((a, b) => a + ((b.end || p.out || now) - b.start), 0);
 const workMs = (p, now) => (p.out || now) - p.in - brkMs(p, now);
 const onBrk = p => p && !p.out && p.breaks.find(b => !b.end);
-function pnStatus(k) { const prior = S.punch[k], p = prior && (!prior.out || new Date(prior.in).toLocaleDateString('en-CA', { timeZone: PP.zone || 'America/New_York' }) === TODAY) ? prior : null; if (!p) return leaveOn(k, TODAY) && leaveOn(k, TODAY).st === 'Approved' ? 'On leave' : 'Not punched in'; if (p.out) return 'Punched out'; const b = onBrk(p); return b ? 'On ' + b.type.toLowerCase() + ' break' : 'Working' }
+function pnStatus(k) { const prior = S.punch[k], p = prior && (!prior.out || new Date(prior.in).toLocaleDateString('en-CA', { timeZone: browserTimeZone() }) === TODAY) ? prior : null; if (!p) return leaveOn(k, TODAY) && leaveOn(k, TODAY).st === 'Approved' ? 'On leave' : 'Not punched in'; if (p.out) return 'Punched out'; const b = onBrk(p); return b ? 'On ' + b.type.toLowerCase() + ' break' : 'Working' }
 function punchDateKey(timestamp) {
-    const zone = PP.zone || 'America/New_York';
-    const browserZone = zone === 'Eastern Standard Time'
-        ? 'America/New_York'
-        : zone;
-
+    const browserZone = browserTimeZone();
     const date = new Date(timestamp);
     if (!Number.isFinite(date.getTime())) return null;
 
@@ -1389,7 +1406,7 @@ ACT['ex-clear'] = (d, el) => { if (d.d === 'IT') exCur().itAt = el.checked ? fmt
 /* ================= review feedback: routing, letterhead, records, mandatory documents, on/offboarding ================= */
 const stamp = () => fmt(TODAY) + ', ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 const fmtM = m => { if (!m) return ''; const [y, mo] = m.split('-'); return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+mo - 1] + ' ' + y };
-const fmtL = iso => { const d = new Date(iso + 'T00:00:00'); return d.getDate() + ' ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getMonth()] + ' ' + d.getFullYear() };
+const fmtL = fmt;
 const sp = l => `<span class="chip ${/^(Approved|Completed|Signed|Issued|Done|Cleared|Confirmed)/.test(l) ? 'good' : /^(Returned|Rejected|Expired|Missing)/.test(l) ? 'bad' : /^(Optional|Not )/.test(l) ? 'plain' : 'warn'}">${esc(l)}</span>`;
 
 /* ---- A. approval routing, statuses, Director ---- */
@@ -1404,7 +1421,12 @@ const stPill = x => sp(stLabel(x)) + (x.st === 'Pending' && rt(x).length > 1 ? `
 NAV.forEach(x => { if (x[0] === 'exits') x[1] = 'Offboarding'; });
 NAV.forEach(x => { if (!x[2] && !['home', 'scope', 'comply'].includes(x[0]) && !(x[0] === 'sep' && x[1] === 'Review')) x[2] = 'emp mgr hr' });
 S.reqs.forEach(rt);
-queue = function () { if (PP.family?.() === 'TeamLead' || (S.role === 'hr' && !PP.isSA?.())) return []; const r = S.role; return S.reqs.filter(x => x.emp !== me() && x.st === 'Pending' && (stageOf(x) === r || (r === 'hr' && PP.isSA?.() && stageOf(x) === 'dir')) && (r !== 'mgr' || TEAM.includes(x.emp))) };
+queue = function () {
+    if (PP.family?.() === 'TeamLead') return [];
+    if (PP.isSA?.()) return S.reqs.filter(x => x.emp !== me() && x.st === 'Pending');
+    const role = S.role;
+    return S.reqs.filter(x => x.emp !== me() && x.st === 'Pending' && stageOf(x) === role && (role !== 'mgr' || TEAM.includes(x.emp)));
+};
 function syncAfter() {
     const last = {}; S.reqs.forEach(r => { if (r.data && r.data.rec) last[r.data.rec.join(':')] = r });
     Object.values(last).forEach(r => {
@@ -1439,7 +1461,11 @@ const _decide7 = decide; decide = function (ok, why) {
 const _addReq7 = addReq; addReq = function (kind, title, detail, data) { _addReq7(kind, title, detail, data); rt(S.reqs[S.reqs.length - 1]) };
 
 VIEWS.approvals = () => {
-    const q = queue(), tq = tsQueue(), mgr = S.role === 'mgr', tab = S.tab.appr || (mgr ? 'ts' : 'req'), sel = S.sel || [], mode = S.tab.rmode || 'return';
+    const q = queue(), tq = tsQueue(), mgr = S.role === 'mgr';
+    const defaultTab = mgr && tq.length ? 'ts' : 'req';
+    const requestedTab = S.tab.appr || defaultTab;
+    const tab = requestedTab === 'ts' && !tq.length && q.length ? 'req' : requestedTab;
+    const sel = S.sel || [], mode = S.tab.rmode || 'return';
     const tabs = mgr ? [['ts', `Timesheets · ${tq.length}`], ['req', `Requests · ${q.length}`]] : [['req', `Requests · ${q.length}`]];
     const cols = { leave: '#99182c', wfh: '#96c93d', holiday: '#5d6770', claim: '#dbe245', lwp: '#e5a2ad', profile: '#99182c', letter: '#96c93d', access: '#5bc1a5', onboard: '#dbe245' };
     const chk = v => sel.includes(v) ? 'checked' : '';
@@ -1460,8 +1486,9 @@ VIEWS.approvals = () => {
     <h2>${verb}: ${cur.length} item${cur.length > 1 ? 's' : ''}</h2>${cur.map(v => `<div class="rowc"><div class="tx"><b>${label(v)}</b></div></div>`).join('')}
     <label class="f"><b style="color:var(--ink)">Reason <span class="req">*</span></b><textarea id="rf-why" rows="4" placeholder="${mode === 'reject' ? 'Why this cannot be approved' : 'Tell the employee what to correct or attach'}"></textarea></label><span class="small muted">Required. The employee sees this next to the request${mode === 'reject' ? '. A rejected request is closed' : ', and can correct and resubmit'}.</span>
     <div class="row"><button class="btn pri" data-act="refer-send">${verb}</button><button class="btn" data-act="refer-cancel">Cancel</button></div></div>` : '';
-    const done = S.reqs.filter(r => r.st !== 'Pending' && rt(r).includes(S.role)).slice(-6).reverse();
-    return `<div class="head"><div><h1>Approvals center</h1><p>${esc(E[me()].name)} · ${mgr ? 'requests routed to you from your team of ' + TEAM.length : 'requests routed to ' + STG[S.role]}</p></div></div>
+    const done = S.reqs.filter(r => r.st !== 'Pending' && (PP.isSA?.() || rt(r).includes(S.role))).slice(-6).reverse();
+    const scope = PP.isSA?.() ? 'all pending requests across the organization' : mgr ? 'requests routed to you from your team of ' + TEAM.length : 'requests routed to ' + STG[S.role];
+    return `<div class="head"><div><h1>Approvals center</h1><p>${esc(E[me()].name)} · ${scope}</p></div></div>
   ${tabsH('appr', tabs, tab)}${mix}
   <div class="split"><div class="panel">${rows ? `<div class="lrow"><label class="row" style="flex:1"><input type="checkbox" id="ap-all" data-act="all"> Select all</label><button class="btn pri" data-act="approve">Approve selected</button><button class="btn" data-act="refer">Return for correction</button>${tab === 'req' ? '<button class="btn" data-act="reject">Reject</button>' : ''}</div>${rows}` : `<p class="muted">Nothing is waiting on you here.</p>`}</div>${side}</div>
   <div class="panel"><h2>Recently decided</h2>${done.map(r => `<div class="rowc">${av(r.emp)}<div class="tx"><b>${esc(E[r.emp].name)} · ${KIND[r.kind]}</b><span>${esc(r.title)}${r.why ? ' · Reason: ' + esc(r.why) : ''}</span></div>${stPill(r)}</div>`).join('') || '<p class="muted">Nothing decided yet.</p>'}</div>`;

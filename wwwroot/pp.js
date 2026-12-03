@@ -4,6 +4,22 @@
     'use strict';
     const q = s => document.querySelector(s);
     const h = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    function displayDate(value, timeZone) {
+        const raw = String(value ?? '').trim();
+        const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+        if (dateOnly) return `${dateOnly[2]}-${dateOnly[3]}-${dateOnly[1]}`;
+        const date = value instanceof Date ? value : new Date(value);
+        if (Number.isNaN(date.getTime())) return raw;
+        const options = { month: '2-digit', day: '2-digit', year: 'numeric', ...(timeZone ? { timeZone } : {}) };
+        const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', options).formatToParts(date).map(part => [part.type, part.value]));
+        return `${parts.month}-${parts.day}-${parts.year}`;
+    }
+    function displayDateTime(value, timeZone) {
+        const date = value instanceof Date ? value : new Date(value);
+        if (Number.isNaN(date.getTime())) return String(value ?? '');
+        const options = { hour: 'numeric', minute: '2-digit', ...(timeZone ? { timeZone } : {}) };
+        return `${displayDate(date, timeZone)}, ${date.toLocaleTimeString('en-US', options)}`;
+    }
     let started = false;
     async function api(path, opt = {}) {
         const url = new URL(`api/${path.replace(/^\/+/, '')}`, document.baseURI);
@@ -139,12 +155,39 @@
         newId: k => 'MC-' + k.slice(1),
         users: null, files: {}, api,
         sw: (k, d, hrs) => wfhOn(k, d) ? 0 : Math.min(Number(S.ts[k]?.[d]?.sw)||0,hrs),
-        pt: (k, d, f) => { const p = S.punch[k]; return p && p[f] && new Date(p.in).toLocaleDateString('en-CA',{timeZone:PP.zone||'America/New_York'})===d ? new Date(p[f]).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit',timeZone:PP.zone||'America/New_York' }) : S.ts[k]?.[d]?.[f]||'—'; },
+        pt: (k, d, f) => { const p = S.punch[k], zone = browserTimeZone(); return p && p[f] && new Date(p.in).toLocaleDateString('en-CA',{timeZone:zone})===d ? new Date(p[f]).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit',timeZone:zone }) : S.ts[k]?.[d]?.[f]||'—'; },
         month: off => { const d = new Date(window.PP_TODAY.slice(0, 7) + '-01T00:00:00'); d.setMonth(d.getMonth() + off); return iso(d).slice(0, 7); },
         // Monday of the current week (plus an offset in days), and a prototype-era date shifted to the same distance from today
         week0: (off = 0) => { const d = new Date(window.PP_TODAY + 'T00:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + off); return iso(d); },
         rel: p => { const d = new Date(window.PP_TODAY + 'T00:00:00'); d.setDate(d.getDate() + Math.round((new Date(p + 'T00:00:00') - new Date('2026-11-11T00:00:00')) / 864e5)); return iso(d); }
     };
+    function browserTimeZone() {
+        const zone = String(PP.zone || '').trim();
+        const aliases = {
+            'Eastern Standard Time': 'America/New_York',
+            'Central Standard Time': 'America/Chicago',
+            'Mountain Standard Time': 'America/Denver',
+            'US Mountain Standard Time': 'America/Phoenix',
+            'Pacific Standard Time': 'America/Los_Angeles',
+            'India Standard Time': 'Asia/Kolkata'
+        };
+        const candidate = aliases[zone] || zone || 'America/New_York';
+        try {
+            new Intl.DateTimeFormat('en-US', { timeZone: candidate });
+            return candidate;
+        } catch (error) {
+            console.error(`Unsupported portal time zone "${zone}". Using the browser time zone.`, error);
+            return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+        }
+    }
+    PP.browserTimeZone = browserTimeZone;
+    function toast(message) {
+        if (typeof PP.toast !== 'function') {
+            console.error('Portal notification helper is unavailable:', message);
+            return;
+        }
+        PP.toast(message);
+    }
     const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     function splitOvrKey(key) {
         let emp = '';
@@ -240,7 +283,7 @@
         if (PP.isSA()) {
             try {
                 const rows = await api('/audit?take=300');
-                S.log = rows.map(a => ({ t: new Date(/Z$/.test(a.at) ? a.at : a.at + 'Z').toLocaleString('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }), who: a.email || 'system', m: a.action === 'app' ? a.detail : a.action + (a.target ? ' · ' + a.target : '') + (a.detail ? ' · ' + a.detail : '') }));
+                S.log = rows.map(a => ({ t: displayDateTime(new Date(/Z$/.test(a.at) ? a.at : a.at + 'Z')), who: a.email || 'system', m: a.action === 'app' ? a.detail : a.action + (a.target ? ' · ' + a.target : '') + (a.detail ? ' · ' + a.detail : '') }));
             } catch (e) { }
         }
         if (PP.managesUsers()) { try { PP.users = await api('/admin/users'); if (PP.isSA()) PP.policies = await api('/admin/permissions'); } catch (e) { toast(e.message); } }
@@ -250,9 +293,9 @@
         const allowed=(c,a)=>state.effective?.[c]?.[a] ?? state.permissions?.[c+'.'+a]!==false;
         PP.allowed=allowed;
         const own=()=>state.me.key;
-        let pending=false, history=[], corrections=[], payslips=[], historyError='', payError='', historyLoaded=false, payLoaded=false;
-        const time=v=>v?new Date(v).toLocaleString(undefined,{timeZone:PP.zone||'America/New_York'}):'—';
-        const reconRows=()=>{const rows=history.map(x=>{const p=x.punch,t=S.ts[x.emp]?.[x.date],n=p.out?Math.max(0,workMs(p,p.out)/3600000):null;return [h(E[x.emp]?.name||x.emp),h(x.date),time(p.in),time(p.out),n===null?'Open':n.toFixed(2),t?h(t.h):'—',t?.correctionId?'Corrected (approved)':n===null?'Open shift / missing punch out':!t?'Missing timesheet':Math.abs(n-Number(t.h))>.02?'Mismatch':'Matched'];});const seen=new Set(history.map(x=>x.emp+'|'+x.date));for(const [emp,days] of Object.entries(S.ts))for(const [date,t] of Object.entries(days||{}))if(Number(t.h)>0&&!seen.has(emp+'|'+date))rows.push([h(E[emp]?.name||emp),h(date),'—','—','—',h(t.h),t.correctionId?'Corrected (approved)':'No recorded punches']);return rows;};
+        let pending=false, history=[], corrections=[], payslips=[], historyError='', payError='', historyLoaded=false, payLoaded=false, payLoading=false;
+        const time=v=>v?displayDateTime(v,browserTimeZone()):'—';
+        const reconRows=()=>{const rows=history.map(x=>{const p=x.punch,t=S.ts[x.emp]?.[x.date],n=p.out?Math.max(0,workMs(p,p.out)/3600000):null;return [h(E[x.emp]?.name||x.emp),h(displayDate(x.date)),time(p.in),time(p.out),n===null?'Open':n.toFixed(2),t?h(t.h):'—',t?.correctionId?'Corrected (approved)':n===null?'Open shift / missing punch out':!t?'Missing timesheet':Math.abs(n-Number(t.h))>.02?'Mismatch':'Matched'];});const seen=new Set(history.map(x=>x.emp+'|'+x.date));for(const [emp,days] of Object.entries(S.ts))for(const [date,t] of Object.entries(days||{}))if(Number(t.h)>0&&!seen.has(emp+'|'+date))rows.push([h(E[emp]?.name||emp),h(displayDate(date)),'—','—','—',h(t.h),t.correctionId?'Corrected (approved)':'No recorded punches']);return rows;};
         const refreshHistory=async()=>{try{const [a,b]=await Promise.all([api('/attendance/history'),api('/attendance/corrections')]);history=[...new Map(a.map(x=>[x.emp+'|'+x.date,x])).values()];corrections=b;historyError='';}catch(e){historyError=e.message;}historyLoaded=true;if(['attendance','breaksheet','reconciliation'].includes(S.view))render();};
         const photo=()=>{const k=own(), f=(PP.files[k]||[]).find(x=>x.context==='profile-photo')||(PP.files[k]||[]).find(x=>x.context==='document:Passport-size photograph'&&/\.(jpe?g|png)$/i.test(x.name));return `<div class="panel employee-photo-panel dashboard-person"><div class="employee-avatar"><span>${h(E[k].name.split(/\s+/).slice(0,2).map(n=>n[0]).join(''))}</span>${f?`<img class="employee-portrait" src="api/profile-photo/${encodeURIComponent(f.id)}" alt="Your profile photograph">`:''}</div><div><h2>${h(E[k].name)}</h2><p>${h(E[k].title)} · ${h(E[k].id)}</p><a href="#profile">My profile</a></div></div>`;};
         const home=VIEWS.home;VIEWS.home=()=>photo()+home();
@@ -260,8 +303,8 @@
             if(!historyLoaded){historyLoaded=true;refreshHistory();}
             const tab=S.view==='breaksheet'?'breaks':S.view==='reconciliation'?'reconcile':'clock';const tabs=tabsH('attOps',[['clock','Punch & timesheet'],['breaks','Break sheet'],['reconcile','Punch reconciliation']],tab);
             if(tab==='clock')return tabs+attendance();
-            if(tab==='breaks')return tabs+punchCard(me())+`<section class="panel"><div class="head"><div><h2>Break sheet</h2><p>Recorded shift and break history · authorized employees only</p></div><button class="btn" data-act="att-refresh">Refresh</button></div>${historyError?`<p role="alert">${h(historyError)}</p>`:''}${tblH(['Employee','Shift date','Punch in','Punch out','Break type','Start','End','Minutes'],history.flatMap(x=>(x.punch.breaks||[]).map(b=>[h(E[x.emp]?.name||x.emp),h(x.date),time(x.punch.in),time(x.punch.out),h(b.type),time(b.start),time(b.end),b.end?Math.max(0,Math.round((b.end-b.start)/60000)):(!x.punch.out&&S.punch[x.emp]?.in===x.punch.in&&!S.punch[x.emp]?.out?Math.max(0,Math.round((Date.now()-b.start)/60000)):"Not recorded")])),'No recorded breaks.')}</section>`;
-            return tabs+`<section class="panel"><div class="head"><div><h2>Punch reconciliation</h2><p>Compare recorded punches with the timesheet and request a correction.</p></div><button class="btn" data-act="att-refresh">Refresh</button></div>${historyError?`<p role="alert">${h(historyError)}</p>`:''}${tblH(['Employee','Date','Punch in','Punch out','Net hours','Timesheet hours','Check'],reconRows(),'No punches recorded.')}</section><section class="panel"><h2>Request attendance correction</h2><p class="muted">Shift date uses the configured portal time zone (${h(PP.zone||'America/New_York')}); enter actual times in your device’s local time. Original punch history is retained.</p><div class="form"><label class="f">Shift date<input id="rc-date" type="date" value="${h(TODAY)}"></label><label class="f">Correct punch in<input id="rc-in" type="datetime-local"></label><label class="f">Correct punch out<input id="rc-out" type="datetime-local"></label><label class="f">Break minutes<input id="rc-break" type="number" min="0" value="0"></label><label class="f wide">Reason<textarea id="rc-reason" maxlength="1000"></textarea></label></div><button class="btn pri" data-act="att-correction">Submit correction</button></section><section class="panel"><h2>Correction requests</h2>${tblH(['Employee','Date','Reason','Status','Reviewer comment','Actions'],corrections.map(x=>[h(E[x.emp]?.name||x.emp),h(x.value.date),h(x.value.reason),h(x.value.status),h(x.value.comment||'—'),x.canReview&&x.value.status==='Pending'?`<button class="btn sm pri" data-act="att-decision" data-id="${h(x.id)}" data-decision="Approved">Approve</button> <button class="btn sm" data-act="att-decision" data-id="${h(x.id)}" data-decision="Rejected">Reject</button>`:'—']),'No correction requests.')}</section>`;
+            if(tab==='breaks')return tabs+punchCard(me())+`<section class="panel"><div class="head"><div><h2>Break sheet</h2><p>Recorded shift and break history · authorized employees only</p></div><button class="btn" data-act="att-refresh">Refresh</button></div>${historyError?`<p role="alert">${h(historyError)}</p>`:''}${tblH(['Employee','Shift date','Punch in','Punch out','Break type','Start','End','Minutes'],history.flatMap(x=>(x.punch.breaks||[]).map(b=>[h(E[x.emp]?.name||x.emp),h(displayDate(x.date)),time(x.punch.in),time(x.punch.out),h(b.type),time(b.start),time(b.end),b.end?Math.max(0,Math.round((b.end-b.start)/60000)):(!x.punch.out&&S.punch[x.emp]?.in===x.punch.in&&!S.punch[x.emp]?.out?Math.max(0,Math.round((Date.now()-b.start)/60000)):"Not recorded")])),'No recorded breaks.')}</section>`;
+            return tabs+`<section class="panel"><div class="head"><div><h2>Punch reconciliation</h2><p>Compare recorded punches with the timesheet and request a correction.</p></div><button class="btn" data-act="att-refresh">Refresh</button></div>${historyError?`<p role="alert">${h(historyError)}</p>`:''}${tblH(['Employee','Date','Punch in','Punch out','Net hours','Timesheet hours','Check'],reconRows(),'No punches recorded.')}</section><section class="panel"><h2>Request attendance correction</h2><p class="muted">Shift date uses the configured portal time zone (${h(PP.zone||'America/New_York')}); enter actual times in your device’s local time. Original punch history is retained.</p><div class="form"><label class="f">Shift date<input id="rc-date" type="date" value="${h(TODAY)}"></label><label class="f">Correct punch in<input id="rc-in" type="datetime-local"></label><label class="f">Correct punch out<input id="rc-out" type="datetime-local"></label><label class="f">Break minutes<input id="rc-break" type="number" min="0" value="0"></label><label class="f wide">Reason<textarea id="rc-reason" maxlength="1000"></textarea></label></div><button class="btn pri" data-act="att-correction">Submit correction</button></section><section class="panel"><h2>Correction requests</h2>${tblH(['Employee','Date','Reason','Status','Reviewer comment','Actions'],corrections.map(x=>[h(E[x.emp]?.name||x.emp),h(displayDate(x.value.date)),h(x.value.reason),h(x.value.status),h(x.value.comment||'—'),x.canReview&&x.value.status==='Pending'?`<button class="btn sm pri" data-act="att-decision" data-id="${h(x.id)}" data-decision="Approved">Approve</button> <button class="btn sm" data-act="att-decision" data-id="${h(x.id)}" data-decision="Rejected">Reject</button>`:'—']),'No correction requests.')}</section>`;
         };
         VIEWS.breaksheet=VIEWS.attendance;VIEWS.reconciliation=VIEWS.attendance;VIEWS.monitoring=()=>`<div class="head"><div><h1>People Monitoring</h1><p>Live punch and break status</p></div></div>`+teamToday();
         const originalTab=ACT.tab;ACT.tab=(d,el)=>{if(d.v==='attOps'){S.tab.attOps=d.t;const target={clock:'attendance',breaks:'breaksheet',reconcile:'reconciliation'}[d.t];if(S.view===target)render();else location.hash=target;return;}return originalTab(d,el);};
@@ -308,8 +351,8 @@
         ACT['att-decide-save']=async d=>{const reason=q('#rc-review').value.trim();if(!reason)return toast('A review comment is required.');const r=await run('/attendance/correction/'+encodeURIComponent(d.id),{decision:d.decision,reason});if(r){q('#dlg').close();toast('Correction reviewed.');}};
         ACT['hd-add']=async()=>{const question=q('#hd-txt').value.trim();if(!question)return toast('Type your question.');const r=await run('/helpdesk',{category:q('#hd-cat').value,question},false);if(r){await reload();toast(r.emailSent?'Ticket saved and HR email sent.':'Ticket saved; HR email failed. Contact HR.');}};
         ACT['asset-report']=async()=>{const r=await run('/helpdesk',{category:'Asset damage or loss',question:'Reported from My assets. HR to follow up.'},false);if(r){await reload();toast(r.emailSent?'Ticket saved and HR notified.':'Ticket saved; HR email failed.');}};
-        const loadPay=async()=>{try{payslips=await api('/payslips');payError='';}catch(e){payError=e.message;}payLoaded=true;if(S.view==='pay')render();};
-        VIEWS.pay=()=>{if(!payLoaded){payLoaded=true;loadPay();}return `<div class="head"><div><h1>Payslips</h1><p>Your published payslips from Zoho</p></div><button class="btn" data-act="zoho-refresh">Refresh</button></div><div class="panel">${payError?`<p role="alert">${h(payError)}</p>`:tblH(['Payslip','Modified date','Download'],payslips.map(x=>[h(x.name),h(x.date),allowed('sal','download')?`<a class="btn sm" href="api/payslips/${encodeURIComponent(x.id)}">Download PDF</a>`:'Not permitted']),'No published payslips found.')}</div>`;};
+        const loadPay=async()=>{if(payLoading)return;payLoading=true;payLoaded=true;payError='';if(S.view==='pay')render();try{payslips=await api('/payslips');}catch(e){payError=e.status===503?'Payslips are not configured for this environment. Contact HR.':e.status===502?'Payslips are temporarily unavailable. Try again later or contact HR.':e.message;}finally{payLoading=false;if(S.view==='pay')render();}};
+        VIEWS.pay=()=>{if(!payLoaded)loadPay();return `<div class="head"><div><h1>Payslips</h1><p>Your published payslips from Zoho</p></div><button class="btn" data-act="zoho-refresh" ${payLoading?'disabled':''}>Refresh</button></div><div class="panel">${payLoading?'<p role="status">Loading payslips…</p>':payError?`<p role="alert">${h(payError)}</p>`:tblH(['Payslip','Modified date','Download'],payslips.map(x=>[h(x.name),h(displayDate(x.date)),allowed('sal','download')?`<a class="btn sm" href="api/payslips/${encodeURIComponent(x.id)}">Download PDF</a>`:'Not permitted']),'No published payslips found.')}</div>`;};
         ACT['zoho-refresh']=loadPay;
         delete VIEWS.engage;
         const oldRender=render;
@@ -345,7 +388,7 @@
         q('#pp-out').onclick = async () => { await sync(); try { await api('/auth/logout', { method: 'POST' }); } catch (e) { } location.reload(); };
         q('#pp-pw').onclick = () => authView('password', '', { voluntary: true });
         // server-side audit trail replaces the in-page log
-        log = function (m) { S.log.unshift({ t: new Date().toLocaleString('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }), who: state.me.email, m }); api('/note', { method: 'POST', body: { m: String(m).slice(0, 500) } }).catch(() => { }); };
+        log = function (m) { S.log.unshift({ t: displayDateTime(new Date()), who: state.me.email, m }); api('/note', { method: 'POST', body: { m: String(m).slice(0, 500) } }).catch(() => { }); };
         // letters can be printed (or saved as PDF from the print window)
         const _dlg = dlg; dlg = function (html) { _dlg(/class="sheet/.test(html) ? html.replace(/<div class="row">(?![\s\S]*<div class="row">)/, '<div class="row"><button class="btn" data-act="pp-print">Print or save as PDF</button>') : html); };
         ACT['pp-print'] = () => { let a = q('#printarea'); if (!a) { a = document.createElement('div'); a.id = 'printarea'; document.body.appendChild(a); } a.innerHTML = q('#dlg .sheet').outerHTML; window.print(); };
@@ -377,7 +420,7 @@
     function filesPanel(emp) {
         const list = PP.files[emp];
         if (!list) { PP.files[emp] = []; api('/files?emp=' + encodeURIComponent(emp)).then(r => { PP.files[emp] = r; r.loaded = true; if (S.view === 'profile' || S.view === 'home' || r.length) render(); }).catch(err => { PP.files[emp].error=err.message; render(); }); }
-        const rows = (list || []).map(f => `<tr><td><a href="api/files/${f.id}" download>${h(f.name)}</a></td><td>${h(f.context)}</td><td>${new Date(/Z$/.test(f.at) ? f.at : f.at + 'Z').toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })}</td><td>${h(f.uploadedBy)}</td><td>${f.context?.startsWith("document:") && ["Draft","Returned"].includes(S.pkg[emp]?.st) ? `<button class="btn sm" data-act="pp-file-delete" data-id="${h(f.id)}" data-e="${h(emp)}">Remove</button>` : "Retained"}</td></tr>`).join('');
+        const rows = (list || []).map(f => `<tr><td><a href="api/files/${f.id}" download>${h(f.name)}</a></td><td>${h(f.context)}</td><td>${h(displayDate(new Date(/Z$/.test(f.at) ? f.at : f.at + 'Z')))}</td><td>${h(f.uploadedBy)}</td><td>${f.context?.startsWith("document:") && ["Draft","Returned"].includes(S.pkg[emp]?.st) ? `<button class="btn sm" data-act="pp-file-delete" data-id="${h(f.id)}" data-e="${h(emp)}">Remove</button>` : "Retained"}</td></tr>`).join('');
         return `<div class="panel"><h2>Uploaded files</h2>${rows ? `<div class="scroll"><table><tr><th>File</th><th>Uploaded for</th><th>Date</th><th>By</th><th>Action</th></tr>${rows}</table></div>` : `<p class="muted">${list?.error?h(list.error):list?.loaded?'No files uploaded yet.':'Loading files…'}</p>`}<p class="small muted">Files are stored encrypted. Every download is recorded.</p></div>`;
     }
 
@@ -413,7 +456,7 @@
             const us = PP.users?.users || [], free = (PP.users?.availableEmployees || []).filter(k => E[k]);
             const roles = PP.isSA() ? Object.keys(PP.policies?.roles || { Employee: {}, HR: {}, Manager: {}, TeamLead: {}, SuperAdmin: {} }) : ['Employee'];
             const roleName = role => ({SuperAdmin:'Super Admin', HR:'HR Admin / HR Manager', Manager:'Department Manager', TeamLead:'Team Lead / Supervisor', Employee:'Employee'}[role] || 'Unsupported legacy role');
-            const d = x => x ? new Date(/Z$/.test(x) ? x : x + 'Z').toLocaleString('en-US', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'Never';
+            const d = x => x ? displayDateTime(new Date(/Z$/.test(x) ? x : x + 'Z')) : 'Never';
             const flag = u => !['Employee','HR','Manager','TeamLead','SuperAdmin'].includes(u.role) ? '<span class="chip bad">Role reassignment required</span>' : u.disabled ? '<span class="chip bad">Disabled</span>' : u.locked ? '<span class="chip bad">Locked</span>' : u.mustChangePassword ? '<span class="chip warn">Temporary password</span>' : '<span class="chip good">Active</span>';
             return `<div class="head"><div><h1>Users and security</h1><p>Logins, roles, password resets and account status.</p></div></div>
     ${S.tab.temp ? `<div class="rule warn"><b>Temporary password for ${h(S.tab.temp.email)}:</b> <code>${h(S.tab.temp.pw)}</code> — give it to the person directly. It is shown only once and must be changed at first sign-in. <button class="btn sm" data-act="pp-temp-ok">Done</button></div>` : ''}
@@ -456,7 +499,7 @@
         try { state = await api('/state'); } catch (e) { authView('login', e.message); return; }
         window.PP_TODAY = state.today;
         const s = document.createElement('script');
-        s.src = 'proto.js?v=inaivo-1';
+        s.src = 'proto.js?v=inaivo-6';
         s.onerror = () => authView('login', 'The portal could not load. Refresh the page.');
         document.body.appendChild(s);
     })();
