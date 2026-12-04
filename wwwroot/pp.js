@@ -499,7 +499,7 @@
         try { state = await api('/state'); } catch (e) { authView('login', e.message); return; }
         window.PP_TODAY = state.today;
         const s = document.createElement('script');
-        s.src = 'proto.js?v=inaivo-6';
+        s.src = 'proto.js?v=inaivo-9';
         s.onerror = () => authView('login', 'The portal could not load. Refresh the page.');
         document.body.appendChild(s);
     })();

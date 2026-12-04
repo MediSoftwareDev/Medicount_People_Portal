@@ -179,6 +179,21 @@ function fmt(value) {
     } else return raw;
     return `${month}-${String(day).padStart(2, '0')}-${year}`;
 }
+function formatUsDateInput(value) {
+    const digits = String(value ?? '').replace(/\D/g, '').slice(0, 8);
+    if (digits.length <= 2) return digits;
+    if (digits.length <= 4) return `${digits.slice(0, 2)}-${digits.slice(2)}`;
+    return `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}`;
+}
+function parseUsDate(value) {
+    const raw = String(value ?? '').trim();
+    const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(raw) || /^(\d{2})(\d{2})(\d{4})$/.exec(raw);
+    if (!match) return null;
+    const month = Number(match[1]), day = Number(match[2]), year = Number(match[3]);
+    const date = new Date(year, month - 1, day);
+    if (year < 1 || date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+    return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
 function fmtS(value) { return fmt(value) }
 function addD(iso, n) { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
 const dow = iso => new Date(iso + 'T00:00:00').getDay();
@@ -798,7 +813,7 @@ VIEWS.people = () => {
         const l = scopeEmp().filter(e => empStatus(e) === 'Probation'); body = `<div class="panel">${tblH(['Employee', 'Joined', 'Probation ends', 'Onboarding steps done', ''], l.map(e => [nm(e), fmt(E[e].doj), fmt(addD(E[e].doj, 182)), obSteps(e).filter(s => /^(Completed|Cleared)/.test(s[1])).length + ' of 5', hr ? `<button class="btn sm" data-act="pe-confirm" data-e="${e}">Confirm employment</button>` : '']), 'Nobody is on probation.')}
     <p class="small muted">Probation is shown as six months from joining, as a sample. Confirming moves the employee to Active and records it in the audit log.</p></div>`}
     if (tab === 'org') { const mg = [...new Set(allEmp().map(e => E[e].mgr))]; body = `<div class="cols">${mg.map(m => `<div class="panel"><h3>${esc(E[m]?.name || "Assigned manager")}</h3><p class="small muted">${esc(E[m]?.title || "")}</p>${allEmp().filter(e => E[e].mgr === m && e !== m).map(e => `<div>${esc(E[e].name)} <span class="small muted">· ${esc(E[e].title)}</span></div>`).join('')}</div>`).join('')}</div>` }
-    if (tab === 'add') { const managers = allEmp(); body = `<div class="panel"><h2>Add employee</h2><p class="muted">Create a validated employee profile first, then create the login in Users and Security. Fields marked * are required.</p><div class="form"><label class="f">Employee ID *<input id="ne-id" maxlength="40" value="${PP.newId('U' + String(Math.max(0, ...allEmp().map(k => +k.slice(1) || 0)) + 1).padStart(4, '0'))}"></label><label class="f">Full name *<input id="ne-name" maxlength="120" autocomplete="name"></label><label class="f">Official email *<input id="ne-email" type="email" maxlength="200" autocomplete="email"></label><label class="f">Country calling code *<input id="ne-country" value="+91" inputmode="tel"></label><label class="f">Phone number *<input id="ne-phone" inputmode="tel"></label><label class="f">Designation *<input id="ne-title" maxlength="120"></label><label class="f">Department *<input id="ne-department" maxlength="120"></label><label class="f">Employee type *<input id="ne-type" list="employee-types" maxlength="120"><datalist id="employee-types">${['Employee', 'Team Lead', 'Manager', 'HR', 'Admin'].map(n => `<option value="${n}">`).join('')}</datalist></label><label class="f">Work location *<input id="ne-location" maxlength="120"></label><label class="f">Employment status *<select id="ne-status">${['Active', 'Inactive', 'On Notice', 'Separated'].map(n => `<option>${n}</option>`).join('')}</select></label><label class="f">Reporting manager *<select id="ne-mgr"><option value="">Choose a manager</option>${managers.map(e => `<option value="${esc(e)}">${esc(E[e].name)}</option>`).join('')}</select></label><label class="f">Date of joining *<input id="ne-doj" type="date" value="${TODAY}"></label></div><div><button class="btn pri" data-act="pe-add">Create employee record</button></div></div>`; }
+    if (tab === 'add') { const managers = allEmp(); body = `<div class="panel"><h2>Add employee</h2><p class="muted">Create a validated employee profile first, then create the login in Users and Security. Fields marked * are required.</p><div class="form"><label class="f">Employee ID *<input id="ne-id" maxlength="40" value="${PP.newId('U' + String(Math.max(0, ...allEmp().map(k => +k.slice(1) || 0)) + 1).padStart(4, '0'))}"></label><label class="f">Full name *<input id="ne-name" maxlength="120" autocomplete="name"></label><label class="f">Official email *<input id="ne-email" type="email" maxlength="200" autocomplete="email"></label><label class="f">Country calling code *<input id="ne-country" value="+91" inputmode="tel"></label><label class="f">Phone number *<input id="ne-phone" inputmode="tel"></label><label class="f">Designation *<input id="ne-title" maxlength="120"></label><label class="f">Department *<input id="ne-department" maxlength="120"></label><label class="f">Employee type *<input id="ne-type" list="employee-types" maxlength="120"><datalist id="employee-types">${['Employee', 'Team Lead', 'Manager', 'HR', 'Admin'].map(n => `<option value="${n}">`).join('')}</datalist></label><label class="f">Work location *<input id="ne-location" maxlength="120"></label><label class="f">Employment status *<select id="ne-status">${['Active', 'Inactive', 'On Notice', 'Separated'].map(n => `<option>${n}</option>`).join('')}</select></label><label class="f">Reporting manager *<select id="ne-mgr"><option value="">Choose a manager</option>${managers.map(e => `<option value="${esc(e)}">${esc(E[e].name)}</option>`).join('')}</select></label><label class="f">Date of joining *<span class="date-entry" style="display:flex;align-items:center;gap:8px;position:relative"><input id="ne-doj" type="text" inputmode="numeric" maxlength="10" pattern="\\d{2}-\\d{2}-\\d{4}" placeholder="MM-dd-yyyy" value="${fmt(TODAY)}" aria-describedby="ne-doj-format" style="flex:1;min-width:0"><button id="ne-doj-calendar" class="btn" type="button" aria-label="Choose date of joining from calendar">Calendar</button><input id="ne-doj-picker" type="date" value="${TODAY}" tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></span></label><span id="ne-doj-format" class="small muted">Type 8 digits (MMDDYYYY), enter MM-dd-yyyy, or choose a date from the calendar.</span></div><div><button class="btn pri" data-act="pe-add">Create employee record</button></div></div>`; }
     return `<div class="head"><div><h1>Employees</h1><p>${hr ? 'Everyone in the Chennai entity' : 'Your team'}</p></div></div>${tabsH('people', tabs, tab)}${body}`;
 };
 
@@ -976,6 +991,8 @@ Object.assign(ACT, {
         {
             if (profile[k]) $('#ne-' + f).value = profile[k];
         }
+        $('#ne-doj').value = fmt(profile.doj);
+        $('#ne-doj-picker').value = profile.doj;
         const b = document.querySelector('[data-act=pe-add]');
         if (b) b.textContent = 'Save employee details';
     },
@@ -987,6 +1004,9 @@ Object.assign(ACT, {
             profile[k] = $('#ne-' + f).value.trim();
             if (!profile[k]) return PP.toast('Complete all required employee fields.');
         }
+        const joiningDate = parseUsDate(profile.doj);
+        if (!joiningDate) return PP.toast('Enter a valid Date of Joining in MM-dd-yyyy format.');
+        profile.doj = joiningDate;
         if (profile.name.split(/\s+/).length < 2 || !$('#ne-email').checkValidity() || !/^\+[1-9][0-9]{0,3}$/.test(profile.countryCode) || !/^\d{6,14}$/.test(profile.phone)) return PP.toast('Check full name, email and phone number.');
         if (allEmp().some(k => k !== S.tab.editEmployee && (E[k].id.toLowerCase() === profile.id.toLowerCase() || E[k].email?.toLowerCase() === profile.email.toLowerCase()))) return PP.toast('Employee ID or email already exists.');
         const editing = S.tab.editEmployee, k = editing || PP.newKey(); E[k] = editing ? { ...E[k], ...profile } : profile; if (!editing) { seedEmp(k, false); S.sal[k] = 0; } delete S.tab.editEmployee; S.tab.people = 'dir'; render(); PP.toast('Saving employee profile…');
@@ -1031,14 +1051,34 @@ Object.assign(ACT, {
     'ex-asset': () => { exCur().assets = true; log('Confirmed assets returned by ' + E[exCur().emp].name); toast('Assets confirmed as returned.'); render() },
     'ex-quest': () => { const x = exCur(); x.q = $('#ex-rehire').value; x.st = 'Exit complete'; log('Completed exit questionnaire for ' + E[x.emp].name); toast('Questionnaire submitted.'); render() }
 });
+document.addEventListener('click', e => {
+    if (e.target.closest('#ne-doj-calendar')) {
+        const picker = $('#ne-doj-picker');
+        if (typeof picker.showPicker === 'function') picker.showPicker();
+        else picker.click();
+    }
+});
 document.addEventListener('change', e => {
     const t = e.target;
+    if (t.id === 'ne-doj-picker' && t.value) { $('#ne-doj').value = fmt(t.value); return }
     if (t.id === 'report-att-month') { S.tab.attMonth = t.value; render(); return }
     if (t.classList.contains('doc-up') && t.files.length) { const d = S.docs[me()][+t.dataset.doc]; d.st = 'Uploaded'; d.why = ''; log('Uploaded document: ' + d.n); toast(d.n + ' uploaded. HR will verify it.'); render(); return }
     if (t.classList.contains('bg-sel')) { const k = S.tab.bgEmp || PP.firstEmp(); S.bgv[k][t.dataset.c] = t.value; log('BGV ' + t.dataset.c + ' for ' + E[k].name + ' set to ' + t.value); render(); return }
     if (t.dataset.set) { S.tab[t.dataset.set] = t.value; render() }
 });
-document.addEventListener('input', e => { if (e.target.id === 'pe-q') { S.tab.peq = e.target.value; $('#pe-rows').innerHTML = peRows() } });
+document.addEventListener('input', e => {
+    const target = e.target;
+    if (target.id === 'ne-doj') {
+        const digitPosition = target.value.slice(0, target.selectionStart).replace(/\D/g, '').length;
+        target.value = formatUsDateInput(target.value);
+        let position = 0, digits = 0;
+        while (position < target.value.length && digits < digitPosition) { if (/\d/.test(target.value[position])) digits++; position++; }
+        if (target.value[position] === '-') position++;
+        target.setSelectionRange(position, position);
+        return;
+    }
+    if (target.id === 'pe-q') { S.tab.peq = target.value; $('#pe-rows').innerHTML = peRows() }
+});
 
 ;
 
