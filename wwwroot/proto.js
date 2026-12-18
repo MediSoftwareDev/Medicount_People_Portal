@@ -196,6 +196,14 @@ function parseUsDate(value) {
 }
 function fmtS(value) { return fmt(value) }
 function addD(iso, n) { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
+function easternShiftWindow(start, end, date) {
+    const startMinutes = start.split(':').reduce((hours, minutes) => hours * 60 + Number(minutes));
+    const endMinutes = end.split(':').reduce((hours, minutes) => hours * 60 + Number(minutes));
+    const endDate = endMinutes <= startMinutes ? addD(date, 1) : date;
+    const format = (shiftDate, time) => new Date(`${shiftDate}T${time}:00+05:30`).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
+    return `${format(date, start)}–${format(endDate, end)} US Eastern`;
+}
+const countNoun = (count, singular, plural) => count === 1 ? singular : (plural || singular + 's');
 const dow = iso => new Date(iso + 'T00:00:00').getDay();
 const hm = h => { const m = Math.round(h * 60); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') };
 const me = () => PERSONA[S.role];
@@ -225,7 +233,7 @@ function renderNav() {
     $('#nav').innerHTML = NAV.filter(x => !x[2] || x[2].includes(S.role)).map(([k, l]) => k === 'sep' ? `<div class="sep">${l}</div>` :
         `<a href="#${k}" ${S.view === k ? 'aria-current="page"' : ''}>${l}${k === 'approvals' && n ? `<span class="count">${n}</span>` : ''}</a>`).join('');
     document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.role === S.role));
-    const p = E[me()]; $('#who').innerHTML = `<b>${esc(p.name)}</b>${esc(p.title)} · ${p.id}`;
+    const p = E[me()]; $('#who').innerHTML = `<b>${esc(p.name)}</b>${esc(p.title)}`;
 }
 function go() { let v = location.hash.slice(1) || 'home'; const ok = NAV.find(x => x[0] === v && (!x[2] || x[2].includes(S.role))); S.view = ok ? v : 'home'; render() }
 function render() {
@@ -272,13 +280,13 @@ VIEWS.home = () => {
     const lwp = Object.values(S.ts[k]).some(d => d.st === 'lwp');
     const tiles = [['profile', 'My profile', 'Personal, job and bank details'], ['attendance', 'Attendance', 'Weekly timesheet and work from home'], ['leave', 'Leave', 'Balances and apply'], ['assets', 'Laptop pass', 'Company assets issued to you'], ['claims', 'Claims', 'Expense reimbursement']];
     if (S.role !== 'emp') tiles.unshift(['approvals', 'My approvals', 'Everything waiting on you'], ['shifts', 'Shift roster', 'Assign shifts and week offs']);
-    return `<div class="hero"><div><span class="editorial-label">[ Your people workspace ]</span><h1>Welcome, ${esc(p.name.split(' ')[0])}</h1><p>${fmt(TODAY)} · Shift ${S.shift[k].start}–${S.shift[k].end} IST (8:00 AM–5:00 PM US Eastern)</p></div><img class="hero-art" src="graphics/inaivo-dashboard.svg" alt="" width="960" height="540" aria-hidden="true"></div>
+    return `<div class="hero"><div><span class="editorial-label">[ People workspace ]</span><h1>Welcome, ${esc(p.name.split(' ')[0])}</h1><p>${fmt(TODAY)} · Shift ${S.shift[k].start}–${S.shift[k].end} IST (${easternShiftWindow(S.shift[k].start, S.shift[k].end, TODAY)})</p></div><img class="hero-art" src="graphics/inaivo-dashboard.svg" alt="" width="960" height="540" aria-hidden="true"></div>
   ${lwp ? `<div class="rule warn"><b>Action needed:</b> Fri 6 Nov was marked Leave Without Pay because no time was entered within 3 days. <a href="#attendance">Request a reversal</a>.</div>` : ''}
   <div class="cols">
    <div class="panel"><h2>Action cards</h2>
-     ${S.role !== 'emp' ? `<div class="row"><b>${q}</b> approvals waiting on you <a class="btn sm" href="#approvals">Open</a></div>` : ''}
-     <div class="row"><b>${mine}</b> of your requests awaiting approval <a class="btn sm" href="#leave">View</a></div>
-     <div class="row"><span class="muted">Laptop pass</span> <b>${ASSETS[k][0].sn}</b> <a class="btn sm" href="#assets">View details</a></div></div>
+      ${S.role !== 'emp' ? `<div class="row"><b>${q}</b> ${countNoun(q, 'approval')} waiting on you <a class="btn sm" href="#approvals">Open</a></div>` : ''}
+      <div class="row"><b>${mine}</b> of your requests awaiting approval <a class="btn sm" href="#leave">View</a></div>
+      <div class="row"><span class="muted">Laptop pass</span> <b>${ASSETS[k][0].sn}</b> <a class="btn sm" href="#assets">View details</a></div></div>
    <div class="panel"><h2>Your HR contact</h2><dl class="kv"><dt>Reporting manager</dt><dd>${esc(E[p.mgr].name)}</dd><dt>HR partner</dt><dd>HR Manager</dd><dt>HR email</dt><dd>hr_ind@medicount.com</dd><dt>Office</dt><dd>Perungudi, Chennai</dd></dl></div>
   </div>
   <div class="panel"><h2>Applications</h2><div class="tiles">${tiles.map(t => `<a class="tile" href="#${t[0]}"><b>${t[1]}</b><span>${t[2]}</span></a>`).join('')}</div></div>
@@ -760,7 +768,7 @@ const bgvAll = k => { if (S.role === 'mgr' || S.role === 'dir') return 'Restrict
 const empStatus = k => { if (['Inactive', 'Separated', 'On Notice'].includes(E[k]?.employmentStatus)) return E[k].employmentStatus; const x = S.exits.find(x => x.emp === k); return x ? (x.st === 'Exit complete' ? 'Exited' : 'Notice period') : (!S.confirmed[k] && E[k].doj > addD(TODAY, -183)) ? 'Probation' : 'Active' };
 function obSteps(k) {
     const d = S.docs[k], v = d.filter(x => x.st === 'Verified').length, pa = S.pol.filter(p => S.ack[k][p.id]).length;
-    return [['Joining form submitted', 'Completed'], ['Documents verified (' + v + ' of ' + d.length + ')', v === d.length ? 'Completed' : (v || d.some(x => x.st === 'Uploaded')) ? 'In progress' : 'Pending'], ['Background verification', bgvAll(k)], ['Laptop and assets issued', ASSETS[k].some(a => !/^Returned/.test(a.st)) ? 'Completed' : 'Pending'], ['Policies acknowledged (' + pa + ' of ' + S.pol.length + ')', pa === S.pol.length ? 'Completed' : pa ? 'In progress' : 'Pending']]
+    return [['Joining form submitted', S.pkg[k].st === 'Draft' ? 'Pending' : 'Completed'], ['Documents verified (' + v + ' of ' + d.length + ')', v === d.length ? 'Completed' : (v || d.some(x => x.st === 'Uploaded')) ? 'In progress' : 'Pending'], ['Background verification', bgvAll(k)], ['Laptop and assets issued', ASSETS[k].some(a => !/^Returned/.test(a.st)) ? 'Completed' : 'Pending'], ['Policies acknowledged (' + pa + ' of ' + S.pol.length + ')', pa === S.pol.length ? 'Completed' : pa ? 'In progress' : 'Pending']]
 }
 function payOf(k, m) {
     const M = MON[m], g = S.sal[k], joined = E[k].doj.slice(0, 7) <= m, pre = E[k].doj.startsWith(m) ? +E[k].doj.slice(8) - 1 : 0;
@@ -783,13 +791,16 @@ VIEWS.home = () => {
     const k = me(), p = E[k], r = S.role, lwp = Object.values(S.ts[k]).some(d => d.st === 'lwp');
     const docs = S.docs[k].filter(d => d.st === 'Pending' || d.st === 'Rejected').length, pol = S.pol.filter(x => !S.ack[k][x.id]).length;
     let top;
-    if (r === 'emp') top = tilesH([[S.bal[k].AL.avail.toFixed(1), 'Annual leave left', 'leave'], [myReqs(k).filter(x => x.st === 'Pending').length, 'Requests awaiting approval', 'requests'], [docs, 'Documents to upload', 'onboard'], [pol, 'Policies to acknowledge', 'policies']]);
-    else if (r === 'mgr') top = tilesH([[queue().length + tsQueue().length, 'Approvals waiting on you', 'approvals'], [TEAM.length, 'People in your team', 'people'], [TEAM.filter(e => { const l = leaveOn(e, TODAY); return l && l.st === 'Approved' }).length, 'On leave today', 'leave'], [TEAM.filter(e => wfhOn(e, TODAY)).length, 'Working from home today', 'wfh']]);
-    else {
-        const all = allEmp();
-        top = tilesH([[all.filter(e => empStatus(e) !== 'Exited').length, 'Headcount', 'people'], [all.filter(e => empStatus(e) === 'Probation').length, 'On probation', 'people'], [all.filter(e => empStatus(e) === 'Notice period').length, 'On notice', 'exits'], [all.reduce((a, e) => a + S.docs[e].filter(d => d.st === 'Uploaded').length, 0), 'Documents to verify', 'onboard'], [all.filter(e => bgvAll(e) !== 'Cleared').length, 'BGV not yet cleared', 'bgv'], [queue().length, 'Approvals waiting on you', 'approvals'], [S.tix.filter(t => t.st === 'Open').length, 'Open helpdesk tickets', 'requests']])
+    if (r === 'emp') top = tilesH([[S.bal[k].AL.avail.toFixed(1), 'Annual leave left', 'leave'], [myReqs(k).filter(x => x.st === 'Pending').length, 'Requests awaiting approval', 'requests'], [docs, countNoun(docs, 'Document') + ' to upload', 'onboard'], [pol, countNoun(pol, 'Policy') + ' to acknowledge', 'policies']]);
+    else if (r === 'mgr') {
+        const approvals = queue().length + tsQueue().length, onLeave = TEAM.filter(e => { const l = leaveOn(e, TODAY); return l && l.st === 'Approved' }).length, workingFromHome = TEAM.filter(e => wfhOn(e, TODAY)).length;
+        top = tilesH([[approvals, countNoun(approvals, 'Approval') + ' waiting on you', 'approvals'], [TEAM.length, 'People in your team', 'people'], [onLeave, countNoun(onLeave, 'Person', 'People') + ' on leave today', 'leave'], [workingFromHome, countNoun(workingFromHome, 'Person', 'People') + ' working from home today', 'wfh']]);
     }
-    return `<div class="hero"><div><span class="editorial-label">[ Your people workspace ]</span><h1>Welcome, ${esc(p.name.split(' ')[0])}</h1><p>${fmt(TODAY)} · Shift ${S.shift[k].start}–${S.shift[k].end} IST (8:00 AM–5:00 PM US Eastern)</p></div><img class="hero-art" src="graphics/inaivo-dashboard.svg" alt="" width="960" height="540" aria-hidden="true"></div>
+    else {
+        const all = allEmp(), docsToVerify = all.reduce((a, e) => a + S.docs[e].filter(d => d.st === 'Uploaded').length, 0), bgvOpen = all.filter(e => bgvAll(e) !== 'Cleared').length, approvals = queue().length, ticketsOpen = S.tix.filter(t => t.st === 'Open').length;
+        top = tilesH([[all.filter(e => empStatus(e) !== 'Exited').length, 'Headcount', 'people'], [all.filter(e => empStatus(e) === 'Probation').length, 'On probation', 'people'], [all.filter(e => empStatus(e) === 'Notice period').length, 'On notice', 'exits'], [docsToVerify, countNoun(docsToVerify, 'Document') + ' to verify', 'onboard'], [bgvOpen, countNoun(bgvOpen, 'Background check') + ' open', 'bgv'], [approvals, countNoun(approvals, 'Approval') + ' waiting on you', 'approvals'], [ticketsOpen, 'Open ' + countNoun(ticketsOpen, 'helpdesk ticket'), 'requests']]);
+    }
+    return `<div class="hero"><div><span class="editorial-label">[ People workspace ]</span><h1>Welcome, ${esc(p.name.split(' ')[0])}</h1><p>${fmt(TODAY)} · Shift ${S.shift[k].start}–${S.shift[k].end} IST (${easternShiftWindow(S.shift[k].start, S.shift[k].end, TODAY)})</p></div><img class="hero-art" src="graphics/inaivo-dashboard.svg" alt="" width="960" height="540" aria-hidden="true"></div>
   ${lwp ? `<div class="rule warn"><b>Action needed:</b> Fri 6 Nov was marked Leave Without Pay because no time was entered within ${S.cfg.grace} days. <a href="#attendance">Request a reversal</a>.</div>` : ''}
   ${top}
   <div class="cols">
@@ -958,7 +969,7 @@ VIEWS.reports = () => {
 VIEWS.admin = () => {
     const tab = S.tab.admin || 'rules', c = S.cfg;
     let body;
-    if (tab === 'rules') body = `<div class="panel"><h2>Company and rules</h2><dl class="kv"><dt>Company</dt><dd>Medicount Management Private Limited</dd><dt>Office</dt><dd>Workafella, TVH Agnitio Park, Perungudi, Chennai 600096</dd><dt>Work week</dt><dd>Monday to Friday</dd><dt>Default shift</dt><dd>6:30 PM–3:30 AM IST (8:00 AM–5:00 PM US Eastern)</dd></dl>
+    if (tab === 'rules') body = `<div class="panel"><h2>Company and rules</h2><dl class="kv"><dt>Company</dt><dd>Medicount Management Private Limited</dd><dt>Office</dt><dd>Workafella, TVH Agnitio Park, Perungudi, Chennai 600096</dd><dt>Work week</dt><dd>Monday to Friday</dd><dt>Shift window</dt><dd>${S.shift[me()].start}–${S.shift[me()].end} IST (${easternShiftWindow(S.shift[me()].start, S.shift[me()].end, TODAY)})</dd></dl>
     <div class="form"><label class="f">Days allowed to enter attendance before LWP<input id="cf-grace" type="number" min="1" max="10" value="${c.grace}"></label><label class="f">Standard hours per day<input id="cf-std" type="number" min="1" max="12" step="0.5" value="${c.std}"></label><label class="f">Notice period (days)<input id="cf-notice" type="number" min="0" value="${c.notice}"></label></div>
     <label class="row"><input type="checkbox" id="cf-pf" ${c.pf ? 'checked' : ''}> Deduct Provident Fund (12% of basic). Leave off until the company registers for PF.</label>
     <div><button class="btn pri" data-act="cf-save">Save rules</button></div></div>`;
@@ -1083,7 +1094,7 @@ document.addEventListener('input', e => {
 ;
 
 /* ================= design-canvas screens with live data ================= */
-const IC = { home: '<path d="M3 3h6v7H3zM11 3h6v4h-6zM11 9h6v8h-6zM3 12h6v5H3z"/>', approvals: '<path d="M4 10l4 4 8-9"/>', profile: '<circle cx="10" cy="7" r="3"/><path d="M4 17c0-3 3-5 6-5s6 2 6 5"/>', people: '<circle cx="7" cy="7" r="2.5"/><circle cx="14" cy="8" r="2"/><path d="M2 17c0-3 2-5 5-5s5 2 5 5M13 12c3 0 5 2 5 5"/>', onboard: '<path d="M4 3h9l3 3v11H4zM7 9h6M7 13h6"/>', bgv: '<path d="M10 2l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V5z"/>', attendance: '<circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/>', wfh: '<path d="M3 10l7-6 7 6v7H3z"/>', leave: '<rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v4M13 2v4"/>', shifts: '<rect x="3" y="4" width="14" height="13" rx="2"/><path d="M7 9h2M11 9h2M7 13h2"/>', pay: '<rect x="2" y="5" width="16" height="11" rx="2"/><circle cx="10" cy="10.5" r="2"/>', performance: '<path d="M3 17V9M8 17V4M13 17v-6M18 17V7"/>', learn: '<path d="M2 7l8-4 8 4-8 4zM5 9v4c2 2 8 2 10 0V9"/>', claims: '<path d="M5 2h10v16l-2.5-2-2.5 2-2.5-2L5 18zM8 7h4M8 11h4"/>', assets: '<rect x="3" y="4" width="14" height="9" rx="1"/><path d="M1 16h18"/>', policies: '<path d="M4 3h10a2 2 0 012 2v12H6a2 2 0 01-2-2zM8 7h5"/>', engage: '<path d="M3 4h14v10H9l-4 3v-3H3z"/>', requests: '<path d="M3 11l2-7h10l2 7v5H3zM3 11h4l1 2h4l1-2h4"/>', exits: '<path d="M8 3H4v14h4M12 6l4 4-4 4M16 10H8"/>', reports: '<circle cx="10" cy="10" r="7"/><path d="M10 3v7h7"/>', admin: '<circle cx="10" cy="10" r="3"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3"/>', scope: '<path d="M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z"/>', search: '<circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/>' };
+const IC = { home: '<path d="M3 3h6v7H3zM11 3h6v4h-6zM11 9h6v8h-6zM3 12h6v5H3z"/>', approvals: '<path d="M4 10l4 4 8-9"/>', profile: '<circle cx="10" cy="7" r="3"/><path d="M4 17c0-3 3-5 6-5s6 2 6 5"/>', people: '<circle cx="7" cy="7" r="2.5"/><circle cx="14" cy="8" r="2"/><path d="M2 17c0-3 2-5 5-5s5 2 5 5M13 12c3 0 5 2 5 5"/>', onboard: '<path d="M4 3h9l3 3v11H4zM7 9h6M7 13h6"/>', bgv: '<path d="M10 2l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V5z"/>', attendance: '<circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/>', wfh: '<path d="M3 10l7-6 7 6v7H3z"/>', office: '<path d="M4 17V4h12v13M2 17h16M7 7h2M11 7h2M7 10h2M11 10h2M8 17v-3h4v3"/>', leave: '<rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v4M13 2v4"/>', shifts: '<rect x="3" y="4" width="14" height="13" rx="2"/><path d="M7 9h2M11 9h2M7 13h2"/>', pay: '<rect x="2" y="5" width="16" height="11" rx="2"/><circle cx="10" cy="10.5" r="2"/>', performance: '<path d="M3 17V9M8 17V4M13 17v-6M18 17V7"/>', learn: '<path d="M2 7l8-4 8 4-8 4zM5 9v4c2 2 8 2 10 0V9"/>', claims: '<path d="M5 2h10v16l-2.5-2-2.5 2-2.5-2L5 18zM8 7h4M8 11h4"/>', assets: '<rect x="3" y="4" width="14" height="9" rx="1"/><path d="M1 16h18"/>', policies: '<path d="M4 3h10a2 2 0 012 2v12H6a2 2 0 01-2-2zM8 7h5"/>', engage: '<path d="M3 4h14v10H9l-4 3v-3H3z"/>', requests: '<path d="M3 11l2-7h10l2 7v5H3zM3 11h4l1 2h4l1-2h4"/>', exits: '<path d="M8 3H4v14h4M12 6l4 4-4 4M16 10H8"/>', reports: '<circle cx="10" cy="10" r="7"/><path d="M10 3v7h7"/>', admin: '<circle cx="10" cy="10" r="3"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3"/>', scope: '<path d="M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z"/>', search: '<circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/>' };
 const ico = (k, s) => `<svg width="${s || 18}" height="${s || 18}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${IC[k] || ''}</svg>`;
 const AVC = ['#e5a2ad', '#96c93d', '#dbe245', '#5bc1a5', '#b91c36'];
 const av = k => `<span class="av" style="background:${AVC[Object.keys(E).indexOf(k) % 5]}">${esc(E[k].name.split(' ').map(w => w[0]).slice(0, 2).join(''))}</span>`;
@@ -1097,7 +1108,7 @@ function donut(groups, total) {
     return `<div class="donut"><svg width="120" height="120" viewBox="0 0 120 120" fill="none" stroke-width="18" role="img" aria-label="${total} people: ${groups.map(g => g[1] + ' ' + esc(g[0])).join(', ')}">${groups.map(([l, n], i) => { const len = n / total * C, s = `<circle cx="60" cy="60" r="40" stroke="${cols[i % 6]}" stroke-dasharray="${Math.max(0, len - 2).toFixed(1)} ${C}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 60 60)"/>`; off += len; return s }).join('')}<text x="60" y="68" text-anchor="middle" fill="#2a3238" font-family="Nunito, sans-serif" font-weight="800" font-size="26">${total}</text></svg>
   <div class="lg">${groups.map(([l, n], i) => `<span><i style="background:${cols[i % 6]}"></i>${esc(l)} · ${n}</span>`).join('')}</div></div>`
 }
-const holRows = n => Object.keys(HOLIDAYS).filter(d => d >= TODAY).sort().slice(0, n).map(d => { const [month, day] = fmt(d).split('-'); return `<div class="hrow"><div class="dt"><small>${month}</small><b>${+day}</b></div><span style="flex:1">${esc(HOLIDAYS[d].n)}</span>${pill(HOLIDAYS[d].cal === 'CH' ? 'Approved' : 'Pending').replace(/>[^<]+</, '>' + HOLIDAYS[d].cal + '<')}</div>` }).join('');
+const holRows = n => Object.keys(HOLIDAYS).filter(d => d >= TODAY).sort().slice(0, n).map(d => { const [month, day] = fmt(d).split('-'); return `<div class="hrow"><div class="dt"><small>${month}</small><b>${day}</b></div><span style="flex:1">${esc(HOLIDAYS[d].n)}</span>${pill(HOLIDAYS[d].cal === 'CH' ? 'Approved' : 'Pending').replace(/>[^<]+</, '>' + HOLIDAYS[d].cal + '<')}</div>` }).join('');
 const annCard = () => { const a = S.ann[0]; if (!a) return ''; return `<div class="ann"><span class="small" style="letter-spacing:.1em;text-transform:uppercase">Announcement</span><h2>${esc(a.t)}</h2><p>${esc(a.b)}</p><a href="#engage">Read all announcements</a></div>` };
 
 renderNav = function () {
@@ -1105,7 +1116,7 @@ renderNav = function () {
     $('#nav').innerHTML = NAV.filter(x => !x[2] || x[2].includes(S.role)).map(([k, l]) => k === 'sep' ? `<div class="sep">${l}</div>` : `<a href="#${k}" ${S.view === k ? 'aria-current="page"' : ''}><span class="nl">${ico(k)}${l}</span>${k === 'approvals' && n ? `<span class="count">${n}</span>` : ''}</a>`).join('');
     document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.role === S.role));
     const p = E[me()];
-    $('#who').innerHTML = `<b>${esc(p.name)}</b>${esc(p.title)} · ${p.id}`;
+    $('#who').innerHTML = `<b>${esc(p.name)}</b>${esc(p.title)}`;
 };
 (function () {
     const s = document.createElement('label'); s.className = 'search'; s.innerHTML = ico('search') + '<input id="gsearch" type="search" placeholder="Search the portal" aria-label="Search modules and employees">';
@@ -1128,20 +1139,22 @@ VIEWS.home = () => {
     if (r === 'hr') {
         const all = allEmp();
         stats = [[all.filter(e => empStatus(e) !== 'Exited').length, 'Headcount'], [all.filter(e => empStatus(e) === 'Probation').length, 'On probation'], [all.filter(e => empStatus(e) === 'Notice period').length, 'On notice']];
-        kp = kpi('approvals', '#b91c36', q.length, 'Approvals waiting on you', 'approvals') + kpi('onboard', '#96c93d', docsUp, 'Documents to verify', 'onboard') + kpi('bgv', '#e5a2ad', all.filter(e => bgvAll(e) !== 'Cleared').length, 'Background checks open', 'bgv') + kpi('requests', '#5bc1a5', S.tix.filter(t => t.st === 'Open').length, 'Open helpdesk tickets', 'requests')
+        const bgvOpen = all.filter(e => bgvAll(e) !== 'Cleared').length, ticketsOpen = S.tix.filter(t => t.st === 'Open').length;
+        kp = kpi('approvals', '#b91c36', q.length, countNoun(q.length, 'Approval') + ' waiting on you', 'approvals') + kpi('onboard', '#96c93d', docsUp, countNoun(docsUp, 'Document') + ' to verify', 'onboard') + kpi('bgv', '#e5a2ad', bgvOpen, countNoun(bgvOpen, 'Background check') + ' open', 'bgv') + kpi('requests', '#5bc1a5', ticketsOpen, 'Open ' + countNoun(ticketsOpen, 'helpdesk ticket'), 'requests')
     }
     else if (r === 'mgr') {
         stats = [[TEAM.length, 'In your team'], [TEAM.filter(e => { const l = leaveOn(e, TODAY); return l && l.st === 'Approved' }).length, 'On leave today'], [TEAM.filter(e => wfhOn(e, TODAY)).length, 'Working from home']];
-        kp = kpi('approvals', '#b91c36', q.length, 'Requests waiting on you', 'approvals') + kpi('attendance', '#96c93d', tq.length, 'Timesheets to approve', 'approvals')
+        kp = kpi('approvals', '#b91c36', q.length, countNoun(q.length, 'Request') + ' waiting on you', 'approvals') + kpi('attendance', '#96c93d', tq.length, countNoun(tq.length, 'Timesheet') + ' to approve', 'approvals')
     }
     else {
+        const docsNeeded = S.docs[k].filter(d => d.st === 'Pending' || d.st === 'Rejected').length, policiesNeeded = S.pol.filter(x => !S.ack[k][x.id]).length;
         stats = [[S.bal[k].AL.avail.toFixed(1), 'Annual leave left'], [hm(hrs), 'Hours this week'], [myReqs(k).filter(x => x.st === 'Pending').length, 'Requests pending']];
-        kp = kpi('attendance', '#b91c36', hm(hrs), 'Entered of ' + hm(std) + ' this week', 'attendance', ring(hrs / std * 100, 52, hm(hrs) + ' of ' + hm(std) + ' hours')) + kpi('onboard', '#e5a2ad', S.docs[k].filter(d => d.st === 'Pending' || d.st === 'Rejected').length, 'Documents to upload', 'onboard') + kpi('policies', '#dbe245', S.pol.filter(x => !S.ack[k][x.id]).length, 'Policies to acknowledge', 'policies')
+        kp = kpi('attendance', '#b91c36', hm(hrs), 'Entered of ' + hm(std) + ' this week', 'attendance', ring(hrs / std * 100, 52, hm(hrs) + ' of ' + hm(std) + ' hours')) + kpi('onboard', '#e5a2ad', docsNeeded, countNoun(docsNeeded, 'Document') + ' to upload', 'onboard') + kpi('policies', '#dbe245', policiesNeeded, countNoun(policiesNeeded, 'Policy') + ' to acknowledge', 'policies')
     }
     let row2, row3;
     if (lead) {
         const days = lastDays();
-        row2 = `<div class="panel"><div class="row" style="justify-content:space-between"><h2>Attendance, last 5 shifts</h2><div class="lg"><span><i style="background:#99182c"></i>In office</span><span><i style="background:#96c93d"></i>Working from home</span></div></div>
+        row2 = `<div class="panel"><div class="row" style="justify-content:space-between"><h2>Attendance, last 5 shifts</h2><div class="lg"><span>${ico('office')}<i style="background:#99182c"></i>In office</span><span>${ico('wfh')}<i style="background:#96c93d"></i>Working from home</span></div></div>
       <div class="chart" role="img" aria-label="Attendance for the last five shifts: ${days.map(d => { const ent = ks.filter(e => S.ts[e][d] && +S.ts[e][d].h > 0), wf = ent.filter(e => wfhOn(e, d)).length; return fmtS(d) + ' ' + (ent.length - wf) + ' in office and ' + wf + ' from home' }).join('; ')}">${days.map(d => { const ent = ks.filter(e => S.ts[e][d] && +S.ts[e][d].h > 0), wf = ent.filter(e => wfhOn(e, d)).length, of = ent.length - wf, u = 150 / Math.max(1, ks.length); return `<div class="col" title="${of} in office, ${wf} from home"><i style="height:${Math.round(wf * u)}px;background:#96c93d;border-radius:8px 8px ${of ? '0 0' : '8px 8px'}"></i><i style="height:${Math.round(of * u)}px;background:#99182c;border-radius:${wf ? '0 0' : '8px 8px'} 8px 8px"></i><span${d === TODAY ? ' style="color:var(--ink);font-weight:700"' : ''}>${d === TODAY ? 'Today' : fmtS(d)}</span></div>` }).join('')}</div>
       <p class="small muted">People with time entered, of ${ks.length} on the roster.</p></div>
     <div class="panel"><div class="row" style="justify-content:space-between"><h2>Waiting on you</h2><a href="#approvals"><b>Open approvals</b></a></div>
@@ -1160,7 +1173,7 @@ VIEWS.home = () => {
         row3 = `<div class="panel"><div class="row" style="justify-content:space-between"><h2>Leave balance</h2><a href="#leave"><b>Apply for leave</b></a></div><div class="ltiles">${['AL', 'NH', 'CO', 'RH'].map((c, i) => `<div class="ltile" style="background:${tc[i][0]};color:${tc[i][1]}"><span class="small">${b[c].name}</span><b style="color:${i < 2 ? tc[i][1] : 'var(--ink)'}">${b[c].avail.toFixed(1)}</b><span class="small">${b[c].used.toFixed(1)} used</span></div>`).join('')}</div></div>
     <div class="panel"><h2>Upcoming holidays</h2>${holRows(3)}<p class="small muted">CH = company holiday. NH = national holiday, taken by applying in Leave.</p></div>`
     }
-    return `<div class="hero"><div><span class="editorial-label">[ Your people workspace ]</span><h1>Welcome, ${esc(p.name.split(' ')[0])}</h1><p>${fmt(TODAY)} · Shift ${S.shift[k].start}–${S.shift[k].end} IST (8:00 AM–5:00 PM US Eastern)${need ? ' · ' + need + ' item' + (need > 1 ? 's' : '') + ' need you' : ''}</p></div>${CHEV}<div class="hstats">${stats.map(s => `<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')}</div></div>
+    return `<div class="hero"><div><span class="editorial-label">[ People workspace ]</span><h1>Welcome, ${esc(p.name.split(' ')[0])}</h1><p>${fmt(TODAY)} · Shift ${S.shift[k].start}–${S.shift[k].end} IST (${easternShiftWindow(S.shift[k].start, S.shift[k].end, TODAY)})${need ? ' · ' + need + ' item' + (need > 1 ? 's' : '') + ' need you' : ''}</p></div>${CHEV}<div class="hstats">${stats.map(s => `<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')}</div></div>
   ${lwp ? `<div class="rule warn"><b>Action needed:</b> Fri 6 Nov was marked Leave Without Pay because no time was entered within ${S.cfg.grace} days. <a href="#attendance">Request a reversal</a>.</div>` : ''}
   <div class="kpis">${kp}</div><div class="cols">${row2}</div><div class="cols c4">${row3}</div>`;
 };
@@ -1319,21 +1332,12 @@ function a11y() {
     document.querySelectorAll('main th, dialog th').forEach(th => { if (!th.textContent.trim() && !th.querySelector('input')) th.innerHTML = '<span class="sr">Actions</span>' });
     let last = 1; document.querySelectorAll('main h1, main h2, main h3').forEach(h => { let l = +h.tagName[1]; if (l > last + 1) { l = last + 1; h.setAttribute('aria-level', l) } last = l });
     const h = document.querySelector('main h1'); if (h) document.title = h.textContent + ' · Medicount Inaivo';
-    const f = document.querySelector('main footer'); if (f && !f.querySelector('button')) f.insertAdjacentHTML('beforeend', ' <button class="btn sm" type="button" data-act="privacy">Privacy notice (draft)</button>');
 }
 const _render5 = render; render = function () { _render5(); a11y() };
 const _dlg5 = dlg; dlg = function (h) { _dlg5(h); const d = $('#dlg'), t = d.querySelector('h2'); if (t) d.setAttribute('aria-label', t.textContent); a11y() };
 window.addEventListener('hashchange', () => { const m = $('#main'); if (m) m.focus({ preventScroll: true }) });
 $('#skip').addEventListener('click', () => $('#main').focus());
 IC.comply = IC.bgv; NAV.push(['comply', 'Compliance readiness']);
-ACT.privacy = () => dlg(`<h2>Privacy notice (draft)</h2><p class="small muted">Draft wording for review by counsel before the portal goes live.</p>
-  <p><b>Who holds your data.</b> Medicount Management Private Limited, Perungudi, Chennai.</p>
-  <p><b>What we hold.</b> Identity and contact details, family and emergency contacts, education and previous employment, bank and tax identifiers for payroll, attendance and punch times, leave, performance reviews, assets issued to you, and background verification results.</p>
-  <p><b>Why.</b> To employ and pay you, manage attendance and leave, meet legal and client compliance duties, and keep the workplace secure. We do not use it for anything else without asking you.</p>
-  <p><b>Who sees it.</b> You, your reporting manager for your requests and attendance, and HR. Salary, bank, identity numbers and check-level verification results are limited to HR.</p>
-  <p><b>Your choices.</b> You can see and correct your details in My profile, and raise a question or complaint under Requests and helpdesk or by writing to hr_ind@medicount.com.</p>
-  <p><b>How long.</b> [Retention period to be set by the company.]</p>
-  <div class="row"><button class="btn" data-act="close">Close</button></div>`);
 const CST = { d: ['Done in prototype', 'good'], s: ['Designed in prototype', 'info'], l: ['Needs live build', 'warn'], c: ['Company process', 'plain'], q: ['Decision needed', 'bad'], m: ['Manual test needed', 'warn'] };
 const COMPLY = {
     a11y: {

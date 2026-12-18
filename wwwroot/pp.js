@@ -4,6 +4,16 @@
     'use strict';
     const q = s => document.querySelector(s);
     const h = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    function displayName(value) {
+        return String(value || '').trim().toLocaleLowerCase()
+            .replace(/(^|[\s'-])(\p{L})/gu, (_, separator, letter) => separator + letter.toLocaleUpperCase())
+            .replace(/\b(qa|uat)\b/gi, acronym => acronym.toLocaleUpperCase());
+    }
+    function displayRole(value) {
+        return String(value || '').trim().toLocaleLowerCase()
+            .replace(/(^|[\s/&-])(\p{L})/gu, (_, separator, letter) => separator + letter.toLocaleUpperCase())
+            .replace(/\b(ar|epcr|rcm|qa|hr|bgv|it)\b/gi, acronym => acronym.toLocaleUpperCase());
+    }
     function displayDate(value, timeZone) {
         const raw = String(value ?? '').trim();
         const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
@@ -199,7 +209,8 @@
         state = st; PP.zone=st.timeZone; const me = st.me.key, by = {};
         st.docs.forEach(d => { (by[d.c] = by[d.c] || {})[d.k] = d.v; ver.set(d.c + '/' + d.k, d.ver); });
         // people
-        delete E.D1; setObj(E, by.E || {}); if (!E[me]) { throw new Error('Employee profile missing or access revoked. Contact HR.'); }
+        const displayPeople = Object.fromEntries(Object.entries(by.E || {}).map(([key, person]) => [key, { ...person, name: displayName(person.name), title: displayRole(person.title) }]));
+        delete E.D1; setObj(E, displayPeople); if (!E[me]) { throw new Error('Employee profile missing or access revoked. Contact HR.'); }
         TEAM.length = 0; st.reports.forEach(k => TEAM.push(k));
         Object.keys(PERSONA).forEach(r => PERSONA[r] = me);
         // dates that the prototype had fixed
@@ -374,7 +385,7 @@
         const ai=NAV.findIndex(x=>x[0]==='attendance');if(ai>=0)NAV.splice(ai+1,0,['breaksheet','Break sheet','emp mgr hr'],['reconciliation','Punch reconciliation','emp mgr hr'],['monitoring','People Monitoring','mgr hr']);
         if (PP.managesUsers()) NAV.push(['sep', 'Security', 'hr'], ['users', 'Users and security', 'hr']); if (PP.isSA()) NAV.push(['permissions','Role permissions','hr']);
         const role = state.me.family || state.me.role, allowed = { emp: true, mgr: ['Manager','TeamLead','SuperAdmin'].includes(role), hr: role === 'HR' || role === 'SuperAdmin' };
-        document.querySelectorAll('.seg [data-role]').forEach(b => { b.hidden = !allowed[b.dataset.role]; b.textContent = ({emp:'Self-service',mgr:'Team workspace',hr:'Administration'})[b.dataset.role]; });
+        document.querySelectorAll('.seg [data-role]').forEach(b => { b.hidden = !allowed[b.dataset.role]; b.textContent = ({emp:'Self-service',mgr:'People workspace',hr:'Administration'})[b.dataset.role]; });
         if (Object.values(allowed).filter(Boolean).length < 2) q('.seg').hidden = true;
         document.addEventListener('click', e => { const b = e.target.closest('[data-role]'); if (b && !allowed[b.dataset.role]) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
         const moduleCollections={people:'E',profile:'E',onboard:'pkg',attendance:'punch',breaksheet:'punch',reconciliation:'punch',monitoring:'punch',leave:'reqs',wfh:'reqs',pay:'sal',performance:'perf',claims:'claims',assets:'assets',policies:'pol',requests:'tix',exits:'exits',bgv:'bgv',shifts:'shift',reports:'E',approvals:'reqs',admin:'cfg'};
