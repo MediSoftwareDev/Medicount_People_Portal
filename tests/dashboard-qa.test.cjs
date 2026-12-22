@@ -16,6 +16,8 @@ test('employee names and designations normalize casing while preserving acronyms
     assert.equal(displayName('QA UAT 1203 Employee'), 'QA UAT 1203 Employee');
     assert.equal(displayRole('EPCR SPECIALIST'), 'EPCR Specialist');
     assert.equal(displayRole('RCM MANAGER'), 'RCM Manager');
+    assert.equal(displayRole('QA Tester (test Record)'), 'QA Tester (Test Record)');
+    assert.equal(displayRole('QA Tester (uat Updated)'), 'QA Tester (UAT Updated)');
 });
 
 test('dashboard shows the saved IST shift as its date-specific US Eastern equivalent', () => {
@@ -27,8 +29,10 @@ test('dashboard shows the saved IST shift as its date-specific US Eastern equiva
 });
 
 test('onboarding progress and first step are computed independently for each employee', () => {
-    const declaration = proto.match(/function obSteps\(k\) \{[\s\S]*?\n\}/);
-    assert.ok(declaration, 'obSteps should be present');
+    const stepsSource = proto.match(/function obSteps\(k\) \{[\s\S]*?\n\}/);
+    const cardSource = proto.match(/function onboardingCard\(k\) \{[\s\S]*?\n\}/);
+    assert.ok(stepsSource, 'obSteps should be present');
+    assert.ok(cardSource, 'dashboard onboarding card renderer should be present');
     const context = {
         S: {
             docs: { first: [{ st: 'Pending' }, { st: 'Pending' }], second: [{ st: 'Pending' }, { st: 'Pending' }] },
@@ -36,24 +40,42 @@ test('onboarding progress and first step are computed independently for each emp
             ack: { first: { 'policy-1': false }, second: { 'policy-1': false } },
             pkg: { first: { st: 'Draft' }, second: { st: 'Draft' } }
         },
-        ASSETS: { first: [], second: [] },
-        bgvAll: () => 'Pending'
+        E: { first: { name: 'First Employee' }, second: { name: 'Second Employee' } },
+        ASSETS: { first: [{ st: 'Issued' }], second: [{ st: 'Issued' }] },
+        bgvAll: () => 'Pending',
+        esc: value => String(value)
     };
-    const obSteps = vm.runInNewContext(`${declaration[0]}; obSteps`, context);
+    const { obSteps, onboardingCard } = vm.runInNewContext(`${stepsSource[0]}; ${cardSource[0]}; ({ obSteps, onboardingCard })`, context);
 
-    const firstBefore = obSteps('first');
-    const secondBefore = obSteps('second');
+    const firstBefore = onboardingCard('first');
+    const secondBefore = onboardingCard('second');
     context.S.pkg.first.st = 'Submitted';
-    context.S.docs.first[0].st = 'Verified';
-    context.S.docs.first[1].st = 'Verified';
-    const firstAfter = obSteps('first');
+    context.S.docs.first.forEach(document => { document.st = 'Verified'; });
+    const firstAfter = onboardingCard('first');
+    const secondAfter = onboardingCard('second');
 
-    assert.equal(firstBefore[0][1], 'Pending');
-    assert.equal(firstAfter[0][1], 'Completed');
-    assert.equal(firstAfter[1][1], 'Completed');
-    assert.equal(secondBefore[0][1], 'Pending');
-    assert.equal(obSteps('second')[1][0], 'Documents verified (0 of 2)');
-    assert.equal(obSteps('second')[1][1], 'Pending');
+    assert.match(firstBefore, /1 of 5 steps/);
+    assert.match(firstBefore, /Next: Joining form submitted/);
+    assert.match(firstAfter, /3 of 5 steps/);
+    assert.match(firstAfter, /Next: Background verification/);
+    assert.equal(secondAfter, secondBefore);
+    assert.match(secondAfter, /1 of 5 steps/);
+    assert.match(secondAfter, /Next: Joining form submitted/);
+    assert.ok(adapter.includes("const PER = ['shift'"));
+    assert.ok(adapter.includes("'pkg'"));
+    assert.ok(adapter.includes('PER.forEach(c => Object.assign(S[c], by[c] || {}));'));
+});
+
+test('profile cards show a matching role label once, and retain employee IDs for normal profiles', () => {
+    const helpers = adapter.slice(adapter.indexOf('    function profileIdentity'), adapter.indexOf('    function displayDate'));
+    const { profileIdentity } = vm.runInNewContext(`${helpers}; ({ profileIdentity })`, {
+        h: value => String(value).replace(/[&<>\"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[character]))
+    });
+
+    assert.equal(profileIdentity({ title: 'Super Admin', id: 'SUPERADMIN' }), 'Super Admin');
+    assert.equal(profileIdentity({ title: 'QA Tester (UAT Updated)', id: 'MC-1203' }), 'MC-1203 · QA Tester (UAT Updated)');
+    assert.match(proto, /\$\{esc\(p\.name\)\} · \$\{PP\.profileIdentity\(p\)\}/);
+    assert.doesNotMatch(proto, /\$\{esc\(p\.name\)\} · \$\{p\.id\} · \$\{esc\(p\.title\)\}/);
 });
 
 test('dashboard metric labels use count-aware nouns and dated holiday days stay padded', () => {

@@ -11,8 +11,14 @@
     }
     function displayRole(value) {
         return String(value || '').trim().toLocaleLowerCase()
-            .replace(/(^|[\s/&-])(\p{L})/gu, (_, separator, letter) => separator + letter.toLocaleUpperCase())
-            .replace(/\b(ar|epcr|rcm|qa|hr|bgv|it)\b/gi, acronym => acronym.toLocaleUpperCase());
+            .replace(/\b(\p{L})/gu, letter => letter.toLocaleUpperCase())
+            .replace(/\b(ar|epcr|rcm|qa|uat|hr|bgv|it)\b/gi, acronym => acronym.toLocaleUpperCase());
+    }
+    function profileIdentity(person, titleFirst = false) {
+        const title = String(person.title || '').trim(), id = String(person.id || '').trim();
+        const key = value => value.toLocaleLowerCase().replace(/[^a-z0-9]/g, '');
+        if (title && id && key(title) === key(id)) return h(title);
+        return titleFirst ? `${h(title)} · ${h(id)}` : `${h(id)} · ${h(title)}`;
     }
     function displayDate(value, timeZone) {
         const raw = String(value ?? '').trim();
@@ -159,6 +165,7 @@
     const PP = window.PP = {
         family: () => state.me.family || state.me.role,
         isSA: () => state.me.role === 'SuperAdmin',
+        profileIdentity,
         managesUsers: () => ['SuperAdmin', 'HR'].includes(state.me.role),
         firstEmp: () => Object.keys(E).find(k => S.pkg[k] && S.pkg[k].st !== 'Completed') || Object.keys(E)[0],
         newKey: () => { const used = Object.keys(E).map(k => +k.slice(1) || 0); nextKeyNum = Math.max(nextKeyNum, ...used) + 1; return 'U' + String(nextKeyNum).padStart(4, '0'); },
@@ -308,7 +315,11 @@
         const time=v=>v?displayDateTime(v,browserTimeZone()):'—';
         const reconRows=()=>{const rows=history.map(x=>{const p=x.punch,t=S.ts[x.emp]?.[x.date],n=p.out?Math.max(0,workMs(p,p.out)/3600000):null;return [h(E[x.emp]?.name||x.emp),h(displayDate(x.date)),time(p.in),time(p.out),n===null?'Open':n.toFixed(2),t?h(t.h):'—',t?.correctionId?'Corrected (approved)':n===null?'Open shift / missing punch out':!t?'Missing timesheet':Math.abs(n-Number(t.h))>.02?'Mismatch':'Matched'];});const seen=new Set(history.map(x=>x.emp+'|'+x.date));for(const [emp,days] of Object.entries(S.ts))for(const [date,t] of Object.entries(days||{}))if(Number(t.h)>0&&!seen.has(emp+'|'+date))rows.push([h(E[emp]?.name||emp),h(displayDate(date)),'—','—','—',h(t.h),t.correctionId?'Corrected (approved)':'No recorded punches']);return rows;};
         const refreshHistory=async()=>{try{const [a,b]=await Promise.all([api('/attendance/history'),api('/attendance/corrections')]);history=[...new Map(a.map(x=>[x.emp+'|'+x.date,x])).values()];corrections=b;historyError='';}catch(e){historyError=e.message;}historyLoaded=true;if(['attendance','breaksheet','reconciliation'].includes(S.view))render();};
-        const photo=()=>{const k=own(), f=(PP.files[k]||[]).find(x=>x.context==='profile-photo')||(PP.files[k]||[]).find(x=>x.context==='document:Passport-size photograph'&&/\.(jpe?g|png)$/i.test(x.name));return `<div class="panel employee-photo-panel dashboard-person"><div class="employee-avatar"><span>${h(E[k].name.split(/\s+/).slice(0,2).map(n=>n[0]).join(''))}</span>${f?`<img class="employee-portrait" src="api/profile-photo/${encodeURIComponent(f.id)}" alt="Your profile photograph">`:''}</div><div><h2>${h(E[k].name)}</h2><p>${h(E[k].title)} · ${h(E[k].id)}</p><a href="#profile">My profile</a></div></div>`;};
+        const photo = () => {
+            const k = own(),
+                f = (PP.files[k] || []).find(x => x.context === 'profile-photo') || (PP.files[k] || []).find(x => x.context === 'document:Passport-size photograph' && /\.(jpe?g|png)$/i.test(x.name));
+            return `<div class="panel employee-photo-panel dashboard-person"><div class="employee-avatar"><span>${h(E[k].name.split(/\s+/).slice(0, 2).map(n => n[0]).join(''))}</span>${f ? `<img class="employee-portrait" src="api/profile-photo/${encodeURIComponent(f.id)}" alt="Your profile photograph">` : ''}</div><div><h2>${h(E[k].name)}</h2><p>${profileIdentity(E[k], true)}</p><a href="#profile">My profile</a></div></div>`;
+        };
         const home=VIEWS.home;VIEWS.home=()=>photo()+home();
         const attendance=VIEWS.attendance;VIEWS.attendance=()=>{
             if(!historyLoaded){historyLoaded=true;refreshHistory();}
@@ -455,7 +466,7 @@
             const photo = files.find(f => f.context === 'profile-photo') || files.find(f => f.context === 'document:Passport-size photograph' && /\.(jpe?g|png)$/i.test(f.name));
             const initials = h(String(person.name || '').trim().split(/\s+/).slice(0,2).map(n=>n[0]||'').join('').toUpperCase());
             const canUpload = emp === state.me.key || S.role === 'hr';
-            const portrait = `<div class="panel employee-photo-panel"><div class="employee-avatar"><span aria-hidden="true">${initials || '?'}</span>${photo ? `<img src="api/profile-photo/${encodeURIComponent(photo.id)}" alt="Employee profile photograph" class="employee-portrait">` : ''}</div><div class="employee-photo-info"><h2>${h(person.name)}</h2><p>${h(person.id)} · ${h(person.title)}</p>${canUpload ? `<label class="f">${photo?'Replace':'Upload'} profile photo<input id="profile-photo-upload" type="file" accept="image/jpeg,image/png" data-emp="${h(emp)}"></label><p class="small muted">JPG or PNG, maximum 5 MB.</p>` : ''}</div></div>`;
+            const portrait = `<div class="panel employee-photo-panel"><div class="employee-avatar"><span aria-hidden="true">${initials || '?'}</span>${photo ? `<img src="api/profile-photo/${encodeURIComponent(photo.id)}" alt="Employee profile photograph" class="employee-portrait">` : ''}</div><div class="employee-photo-info"><h2>${h(person.name)}</h2><p>${profileIdentity(person)}</p>${canUpload ? `<label class="f">${photo?'Replace':'Upload'} profile photo<input id="profile-photo-upload" type="file" accept="image/jpeg,image/png" data-emp="${h(emp)}"></label><p class="small muted">JPG or PNG, maximum 5 MB.</p>` : ''}</div></div>`;
             return portrait + _prof() + panel;
         };
         const _onb = VIEWS.onboard; VIEWS.onboard = () => _onb() + (S.role === 'emp' ? filesPanel(state.me.key) : S.role === 'hr' && (S.tab.onboard === 'verify') ? filesPanel(S.tab.obEmp || PP.firstEmp()) : '');

@@ -342,7 +342,7 @@ VIEWS.profile = () => {
       <div><button class="btn pri" data-act="letter">Preview and request</button></div></div>
     <div class="panel"><h3>Roles and responsibilities letter</h3><p class="muted small">Request a signed description of your role.</p><div><button class="btn" data-act="rr">Request letter</button></div></div></div>`;
     if (tab === 'changes') { const r = myReqs(k).filter(x => HRKINDS.includes(x.kind)); body = `<div class="panel">${r.length ? `<div class="scroll"><table><tr><th>Request</th><th>Detail</th><th>Status</th></tr>${r.map(x => `<tr><td>${esc(x.title)}</td><td>${esc(x.detail)}</td><td>${stPill(x)}${whyOf(x)}</td></tr>`).join('')}</table></div>` : '<p class="muted">No change requests yet. Edit any section and your reporting approver will review it.</p>'}</div>` }
-    return `<div class="head"><div><h1>${own ? 'My profile' : 'Employee profile'}</h1><p>${esc(p.name)} · ${p.id} · ${esc(p.title)}</p></div>${S.role === 'hr' ? `<label class="f">View employee<select id="pf-emp">${Object.keys(E).map(e => `<option value="${e}" ${e === k ? 'selected' : ''}>${esc(E[e].name)} · ${E[e].id}</option>`).join('')}</select></label>` : ''}</div>
+    return `<div class="head"><div><h1>${own ? 'My profile' : 'Employee profile'}</h1><p>${esc(p.name)} · ${PP.profileIdentity(p)}</p></div>${S.role === 'hr' ? `<label class="f">View employee<select id="pf-emp">${Object.keys(E).map(e => `<option value="${e}" ${e === k ? 'selected' : ''}>${esc(E[e].name)} · ${E[e].id}</option>`).join('')}</select></label>` : ''}</div>
    <div class="rule">${PP.isSA?.() ? 'Changes made by Super Admin are applied immediately and do not require approval.' : (S.role === 'mgr' || S.role === 'hr' ? 'Changes you make here go to Super Admin for approval before they replace what is on file.' : 'Changes you make here go to your reporting manager for approval before they replace what is on file.')}</div>
   <div class="tabs" role="tablist">${tabs.map(t => `<button role="tab" aria-selected="${t[0] === tab}" data-act="tab" data-v="profile" data-t="${t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
 };
@@ -770,6 +770,10 @@ function obSteps(k) {
     const d = S.docs[k], v = d.filter(x => x.st === 'Verified').length, pa = S.pol.filter(p => S.ack[k][p.id]).length;
     return [['Joining form submitted', S.pkg[k].st === 'Draft' ? 'Pending' : 'Completed'], ['Documents verified (' + v + ' of ' + d.length + ')', v === d.length ? 'Completed' : (v || d.some(x => x.st === 'Uploaded')) ? 'In progress' : 'Pending'], ['Background verification', bgvAll(k)], ['Laptop and assets issued', ASSETS[k].some(a => !/^Returned/.test(a.st)) ? 'Completed' : 'Pending'], ['Policies acknowledged (' + pa + ' of ' + S.pol.length + ')', pa === S.pol.length ? 'Completed' : pa ? 'In progress' : 'Pending']]
 }
+function onboardingCard(k) {
+    const steps = obSteps(k), done = steps.filter(step => /^(Completed|Cleared)/.test(step[1])).length, next = steps.find(step => !/^(Completed|Cleared)/.test(step[1]));
+    return `<div style="display:flex;flex-direction:column;gap:6px"><div class="row" style="justify-content:space-between"><b>${esc(E[k].name)}</b><span class="small muted">${done} of ${steps.length} steps</span></div><div class="pb"><i style="width:${Math.round(done / steps.length * 100)}%"></i></div><span class="small muted">Next: ${next ? esc(next[0]) : 'all done'}</span></div>`;
+}
 function payOf(k, m) {
     const M = MON[m], g = S.sal[k], joined = E[k].doj.slice(0, 7) <= m, pre = E[k].doj.startsWith(m) ? +E[k].doj.slice(8) - 1 : 0;
     const lop = M.lop ? (M.lop[k] || 0) : Object.keys(S.ts[k]).filter(d => d.startsWith(m) && /^lwp/.test(S.ts[k][d].st)).length;
@@ -1162,7 +1166,7 @@ VIEWS.home = () => {
       ${tq.length ? `<p class="small muted">${tq.length} timesheet${tq.length > 1 ? 's' : ''} also waiting. <a href="#approvals">Review them</a>.</p>` : ''}</div>`;
         const cnt = {}; ks.forEach(e => cnt[E[e].title] = (cnt[E[e].title] || 0) + 1); const ob = ks.filter(e => empStatus(e) === 'Probation').slice(-3).reverse();
         row3 = `<div class="panel"><h2>Team by role</h2>${donut(Object.entries(cnt).sort((a, b) => b[1] - a[1]), ks.length)}</div>
-    <div class="panel"><h2>Onboarding in progress</h2>${ob.map(e => { const st = obSteps(e), dn = st.filter(s => /^(Completed|Cleared)/.test(s[1])).length, nx = st.find(s => !/^(Completed|Cleared)/.test(s[1])); return `<div style="display:flex;flex-direction:column;gap:6px"><div class="row" style="justify-content:space-between"><b>${esc(E[e].name)}</b><span class="small muted">${dn} of ${st.length} steps</span></div><div class="pb"><i style="width:${Math.round(dn / st.length * 100)}%"></i></div><span class="small muted">Next: ${nx ? esc(nx[0]) : 'all done'}</span></div>` }).join('') || '<p class="muted">Nobody is onboarding right now.</p>'}<a href="#onboard"><b>Open onboarding</b></a></div>
+    <div class="panel"><h2>Onboarding in progress</h2>${ob.map(onboardingCard).join('') || '<p class="muted">Nobody is onboarding right now.</p>'}<a href="#onboard"><b>Open onboarding</b></a></div>
     <div class="panel"><h2>Upcoming holidays</h2>${holRows(3)}</div>`
     }
     else {
