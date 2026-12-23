@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using PeoplePortal;
 
 // ---------- command line: gen-key | print-schema | create-admin <email> [name] ----------
+// --- Just check the process 
 if (args.Length > 0 && args[0] == "gen-key") { Console.WriteLine(Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32))); return; }
 
 var builder = WebApplication.CreateBuilder(args);
